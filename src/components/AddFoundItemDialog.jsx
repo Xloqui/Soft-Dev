@@ -32,7 +32,7 @@ export default function AddFoundItemDialog({ open, item, onSubmit, onClose }) {
       <h3>{editing ? `Edit: ${item.name}` : 'Add found item'}</h3>
       <form onSubmit={handleSubmit}>
         <label htmlFor="found-name">Item name</label>
-        <input id="found-name" name="name" required defaultValue={item?.name} />
+        <input id="found-name" name="name" required maxLength={60} defaultValue={item?.name} />
 
         <div className="two">
           <div>
