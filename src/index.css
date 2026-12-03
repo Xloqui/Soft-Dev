@@ -685,3 +685,15 @@ a.btn {
 .nowrap {
   white-space: nowrap;
 }
+
+/* Long words or pasted links wrap instead of stretching the page on phones */
+.card,
+.note,
+.pick span {
+  overflow-wrap: anywhere;
+}
+
+/* Status labels wrap only between words, never mid-word */
+.pill {
+  overflow-wrap: normal;
+}
