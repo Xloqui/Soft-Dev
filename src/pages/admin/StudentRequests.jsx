@@ -4,6 +4,7 @@ import { OPEN_STATUSES } from '../../data/constants.js';
 import { useStore } from '../../data/storeContext.js';
 import { adminCanSee, buildingLabel, staffMailbox } from '../../lib/buildings.js';
 import { formatDate } from '../../lib/helpers.js';
+import { reportStage } from '../../lib/reportStage.js';
 import { toast } from '../../lib/toast.js';
 
 // Staff review students' lost reports and tell the student when a found item matches.
@@ -23,7 +24,10 @@ export default function StudentRequests() {
   const openItems = state.items.filter(i => i.building === session.building && OPEN_STATUSES.includes(i.status));
   const visible = state.lost.filter(l => adminCanSee(l, session.building));
   const waiting = visible.filter(l => l.status === 'open');
-  const notified = visible.filter(l => l.status !== 'open');
+  // Reports whose item was already handed back are closed: kept below, out of the way.
+  const isClosed = l => reportStage(l, state.claims, state.items).status === 'returned';
+  const notified = visible.filter(l => l.status !== 'open' && !isClosed(l));
+  const closed = visible.filter(l => l.status !== 'open' && isClosed(l));
 
   function notifyStudent(reportId, itemIds, message) {
     const result = act.notifyMatch(reportId, itemIds, message);
@@ -31,7 +35,7 @@ export default function StudentRequests() {
   }
 
   const card = report => (
-    <RequestCard key={report.id} report={report} openItems={openItems} onNotify={notifyStudent} />
+    <RequestCard key={report.id} report={report} openItems={openItems} allItems={state.items} onNotify={notifyStudent} />
   );
 
   return (
@@ -59,6 +63,17 @@ export default function StudentRequests() {
 
       <h4>Student already notified ({notified.length})</h4>
       {notified.length ? notified.map(card) : <p className="sub">None yet.</p>}
+
+      {closed.length > 0 && (
+        <details className="closed-requests">
+          <summary>Closed – item returned to the student ({closed.length})</summary>
+          {closed.map(report => (
+            <p key={report.id}>
+              <b>{report.name}</b> – {report.ownerName} ({report.ownerId})
+            </p>
+          ))}
+        </details>
+      )}
     </>
   );
 }

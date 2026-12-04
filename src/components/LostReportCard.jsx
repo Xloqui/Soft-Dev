@@ -9,7 +9,10 @@ import StatusPill from './StatusPill.jsx';
 export default function LostReportCard({ report, stage, onRemove, onEdit, children }) {
   return (
     <div className="card" style={{ marginBottom: 10 }}>
-      <h3>{report.name}</h3>
+      <div className="report-head">
+        {report.photo && <img className="thumb" src={report.photo} alt={report.name} />}
+        <h3>{report.name}</h3>
+      </div>
       <p>
         {report.desc}
         <br />

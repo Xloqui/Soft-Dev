@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { buildingLabel, pickupOffice } from '../lib/buildings.js';
+import { readPhoto } from '../lib/photo.js';
 import Dialog from './Dialog.jsx';
 
 const MIN_PROOF = 10;
@@ -15,16 +16,17 @@ export default function ClaimDialog({ item, onSubmit, onClose }) {
     onClose();
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const proof = String(new FormData(e.target).get('proof') || '').trim();
+    const form = new FormData(e.target);
+    const proof = String(form.get('proof') || '').trim();
 
     if (proof.length < MIN_PROOF) {
       setError(`Please write at least ${MIN_PROOF} characters so staff can verify you.`);
       return;
     }
     setError('');
-    onSubmit(item.id, proof);
+    onSubmit(item.id, proof, await readPhoto(form.get('proofPhoto')));
   }
 
   return (
@@ -43,6 +45,12 @@ export default function ClaimDialog({ item, onSubmit, onClose }) {
             <label htmlFor="claim-proof">Proof of ownership</label>
             <textarea id="claim-proof" name="proof" required aria-invalid={Boolean(error)} />
             {error && <div className="note" role="alert">{error}</div>}
+
+            <label htmlFor="claim-photo">Photo proof (optional)</label>
+            <input id="claim-photo" type="file" accept="image/*" name="proofPhoto" />
+            <p className="sub">
+              e.g. a receipt, or an old photo of you with the item. Only the staff reviewing your claim see it.
+            </p>
             <div className="row">
               <button className="btn g">Submit claim</button>
               <button type="button" className="btn l" onClick={close}>Cancel</button>

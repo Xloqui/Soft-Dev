@@ -1,10 +1,29 @@
+import { useState } from 'react';
 import ItemCard from '../../components/ItemCard.jsx';
+import RecordReturnDialog from '../../components/RecordReturnDialog.jsx';
 import { useStore } from '../../data/storeContext.js';
+import { formatDate } from '../../lib/helpers.js';
+import { toast } from '../../lib/toast.js';
 
 // Staff record handovers and handle unclaimed items.
 export default function Returns() {
   const { state, session, act } = useStore();
+  const [returning, setReturning] = useState(null);
   const withStatus = status => state.items.filter(i => i.building === session.building && i.status === status);
+
+  // The student whose claim was approved for an item.
+  function ownerOf(item) {
+    const claim = item && state.claims.find(c => c.itemId === item.id && c.status === 'approved');
+    if (!claim) return null;
+    const account = state.accounts.find(a => a.id === claim.ownerId && a.role === 'student');
+    return { name: claim.ownerName, id: claim.ownerId, photo: account?.photo || '' };
+  }
+
+  function saveReturn(releasedBy) {
+    const result = act.recordReturn(returning.id, { releasedBy });
+    setReturning(null);
+    toast(result.ok ? 'Return recorded. The student has been notified.' : result.error);
+  }
 
   const section = (title, items, renderAction) => (
     <>
@@ -23,17 +42,36 @@ export default function Returns() {
 
   return (
     <>
-      {section('Approved – ready for handover', withStatus('approved'), item => (
-        <button type="button" className="btn g" onClick={() => act.setItemStatus(item.id, 'returned')}>
-          Record return
-        </button>
+      {section('Approved – ready for handover', withStatus('approved'), item => {
+        const owner = ownerOf(item);
+        return (
+          <>
+            {owner && <small className="sub">For {owner.name} ({owner.id})</small>}
+            <button type="button" className="btn g" onClick={() => setReturning(item)}>Record return</button>
+          </>
+        );
+      })}
+      {section('Returned', withStatus('returned'), item => item.returnRecord && (
+        <div className="note return-record">
+          Returned {formatDate(item.returnRecord.date)}
+          <br />
+          To: <b>{item.returnRecord.receivedBy || '—'}</b>{item.returnRecord.receivedById && ` (${item.returnRecord.receivedById})`}
+          <br />
+          Released by: <b>{item.returnRecord.releasedBy}</b>
+        </div>
       ))}
-      {section('Returned', withStatus('returned'))}
       {section('Unclaimed', withStatus('unclaimed'), item => (
         <button type="button" className="btn l" onClick={() => act.setItemStatus(item.id, 'available')}>
           Re-list
         </button>
       ))}
+
+      <RecordReturnDialog
+        item={returning}
+        owner={ownerOf(returning)}
+        onSave={saveReturn}
+        onClose={() => setReturning(null)}
+      />
     </>
   );
 }

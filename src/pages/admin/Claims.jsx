@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import ClaimReviewCard from '../../components/ClaimReviewCard.jsx';
-import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import AskQuestionDialog from '../../components/AskQuestionDialog.jsx';
+import RejectClaimDialog from '../../components/RejectClaimDialog.jsx';
 import StatusPill from '../../components/StatusPill.jsx';
 import { useStore } from '../../data/storeContext.js';
 import { toast } from '../../lib/toast.js';
@@ -10,6 +11,7 @@ import { toast } from '../../lib/toast.js';
 export default function Claims() {
   const { state, session, act } = useStore();
   const [rejecting, setRejecting] = useState(null);
+  const [asking, setAsking] = useState(null);
   const findItem = id => state.items.find(i => i.id === id);
 
   // Only claims for items from this admin's building.
@@ -27,8 +29,14 @@ export default function Claims() {
     toast(`Claim approved. ${claim.ownerName} has been told to pick it up.`);
   }
 
-  function confirmReject() {
-    act.decideClaim(rejecting.id, false);
+  function sendQuestion(question) {
+    const result = act.askClaimQuestion(asking.id, question);
+    if (result.ok) setAsking(null);
+    toast(result.ok ? `Question sent to ${asking.ownerName}` : result.error);
+  }
+
+  function confirmReject(reason) {
+    act.decideClaim(rejecting.id, false, reason);
     toast('Claim rejected');
     setRejecting(null);
   }
@@ -47,8 +55,10 @@ export default function Claims() {
           claim={claim}
           item={findItem(claim.itemId)}
           report={reportFor(claim)}
+          studentPhoto={state.accounts.find(a => a.id === claim.ownerId && a.role === 'student')?.photo}
           onApprove={approve}
           onReject={setRejecting}
+          onAsk={setAsking}
         />
       )) : (
         <div className="empty">No claims waiting for review.</div>
@@ -58,22 +68,15 @@ export default function Claims() {
       {past.length ? past.map(claim => (
         <p key={claim.id}>
           {claim.ownerName} – {findItem(claim.itemId)?.name}{' '}
-          <StatusPill status={claim.status}>{claim.status}</StatusPill>
+          <StatusPill status={claim.status}>{claim.status === 'cancelled' ? 'cancelled by student' : claim.status}</StatusPill>
+          {claim.reason && <><br /><small className="sub">Reason: {claim.reason}</small></>}
         </p>
       )) : (
         <p className="sub">None yet.</p>
       )}
 
-      <ConfirmDialog
-        open={Boolean(rejecting)}
-        title="Reject this claim?"
-        message={rejecting
-          ? `${rejecting.ownerName} will be told their claim was rejected, and the item becomes available again.`
-          : ''}
-        confirmLabel="Reject claim"
-        onConfirm={confirmReject}
-        onClose={() => setRejecting(null)}
-      />
+      <AskQuestionDialog claim={asking} onAsk={sendQuestion} onClose={() => setAsking(null)} />
+      <RejectClaimDialog claim={rejecting} onReject={confirmReject} onClose={() => setRejecting(null)} />
     </>
   );
 }

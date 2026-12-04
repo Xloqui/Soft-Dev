@@ -2,18 +2,26 @@ import { CATEGORY_ICON } from '../data/constants.js';
 import { formatDate } from '../lib/helpers.js';
 import { buildingLabel } from '../lib/buildings.js';
 import { sharedWords } from '../lib/matching.js';
+import Avatar from './Avatar.jsx';
 import Highlight from './Highlight.jsx';
 
 // STAFF ONLY: one pending claim, with the student's proof next to the item's hidden details.
 // Words found in both are highlighted to help staff decide.
-export default function ClaimReviewCard({ claim, item, report, onApprove, onReject }) {
+export default function ClaimReviewCard({ claim, item, report, studentPhoto, onApprove, onReject, onAsk }) {
   const hidden = item?.hidden || '';
-  const inHidden = sharedWords(claim.proof, hidden);
-  const inDescription = sharedWords(claim.proof, item?.desc).filter(w => !inHidden.includes(w));
+  // The proof plus every answer the student gave to staff questions.
+  const questions = claim.questions || [];
+  const allProof = [claim.proof, ...questions.map(q => q.answer)].join(' ');
+  const inHidden = sharedWords(allProof, hidden);
+  const inDescription = sharedWords(allProof, item?.desc).filter(w => !inHidden.includes(w));
+  const waitingForAnswer = questions.some(q => !q.answer);
 
   return (
     <div className="card claim-review">
-      <h3>{claim.ownerName} → {item?.name}</h3>
+      <div className="report-head">
+        <Avatar name={claim.ownerName} photo={studentPhoto} size={44} />
+        <h3>{claim.ownerName} → {item?.name}</h3>
+      </div>
       <p>
         Student ID {claim.ownerId} · claimed {formatDate(claim.date)}
         <br />
@@ -25,6 +33,23 @@ export default function ClaimReviewCard({ claim, item, report, onApprove, onReje
           <b>Their lost report:</b> {report.name} – {report.desc}
           {' '}({report.color || 'no color'}, lost in: {buildingLabel(report.building)}, {formatDate(report.date)})
         </p>
+      )}
+
+      {(claim.proofPhoto || report?.photo) && (
+        <div className="row photo-row">
+          {claim.proofPhoto && (
+            <figure>
+              <img className="proof-photo" src={claim.proofPhoto} alt="Student's photo proof" />
+              <figcaption>Photo proof from the student</figcaption>
+            </figure>
+          )}
+          {report?.photo && (
+            <figure>
+              <img className="proof-photo" src={report.photo} alt="Photo from the student's lost report" />
+              <figcaption>Photo from their lost report</figcaption>
+            </figure>
+          )}
+        </div>
       )}
 
       <div className="compare">
@@ -42,11 +67,25 @@ export default function ClaimReviewCard({ claim, item, report, onApprove, onReje
         </div>
       </div>
 
+      {questions.length > 0 && (
+        <div className="qa">
+          {questions.map((q, i) => (
+            <div key={i} className="note">
+              <b>You asked:</b> {q.question} <small className="sub">({formatDate(q.askedAt)})</small>
+              <br />
+              {q.answer
+                ? <><b>Student answered:</b> <Highlight text={q.answer} words={[...inHidden, ...inDescription]} /></>
+                : <i>Waiting for the student&apos;s answer…</i>}
+            </div>
+          ))}
+        </div>
+      )}
+
       <p className="verdict">
         {inHidden.length
           ? <>✅ Proof matches hidden details: <b>{inHidden.join(', ')}</b></>
           : hidden
-            ? <>⚠️ No words in common with the hidden details. Ask the student more questions before approving.</>
+            ? <>⚠️ No words in common with the hidden details. Use &quot;Ask for more details&quot; before approving.</>
             : null}
         {inDescription.length > 0 && (
           <><br />Also mentions details from the description: {inDescription.join(', ')}</>
@@ -56,6 +95,9 @@ export default function ClaimReviewCard({ claim, item, report, onApprove, onReje
       <div className="row">
         <button type="button" className="btn g" onClick={() => onApprove(claim)}>Approve</button>
         <button type="button" className="btn r" onClick={() => onReject(claim)}>Reject</button>
+        <button type="button" className="btn l" onClick={() => onAsk(claim)} disabled={waitingForAnswer}>
+          {waitingForAnswer ? 'Waiting for answer' : 'Ask for more details'}
+        </button>
       </div>
     </div>
   );

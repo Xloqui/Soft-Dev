@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import ClaimDialog from '../../components/ClaimDialog.jsx';
+import ClaimQuestions from '../../components/ClaimQuestions.jsx';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import EditLostReportDialog from '../../components/EditLostReportDialog.jsx';
 import LostReportCard from '../../components/LostReportCard.jsx';
@@ -28,6 +29,7 @@ export default function MyReports() {
   const { state, session, act } = useStore();
   const [claiming, setClaiming] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
   const [editing, setEditing] = useState(null);
   const [stageFilter, setStageFilter] = useState('');
   const [showAllNotes, setShowAllNotes] = useState(false);
@@ -49,8 +51,11 @@ export default function MyReports() {
   const stages = reports.map(r => reportStage(r, state.claims, state.items));
   const count = status => stages.filter(s => s.status === status).length;
 
-  function submitClaim(itemId, proof) {
-    const result = act.submitClaim(itemId, proof);
+  // This student's latest claim for an item (or undefined).
+  const myClaimFor = itemId => claims.find(c => c.itemId === itemId);
+
+  function submitClaim(itemId, proof, proofPhoto) {
+    const result = act.submitClaim(itemId, proof, proofPhoto);
     setClaiming(null);
     toast(result.ok ? 'Claim submitted. Staff will review it.' : result.error);
   }
@@ -59,6 +64,18 @@ export default function MyReports() {
     const result = act.updateLostReport(editing.id, fields);
     setEditing(null);
     toast(result.ok ? 'Report updated' : result.error);
+  }
+
+  function answerQuestion(claimId, answer, done) {
+    const result = act.answerClaimQuestion(claimId, answer);
+    if (result.ok) done();
+    toast(result.ok ? 'Answer sent to staff' : result.error);
+  }
+
+  function confirmCancel() {
+    const result = act.cancelClaim(cancelling.id);
+    setCancelling(null);
+    toast(result.ok ? 'Claim cancelled' : result.error);
   }
 
   function confirmRemove() {
@@ -134,17 +151,46 @@ export default function MyReports() {
                 <>
                   <p><b>Staff found possible match(es):</b></p>
                   {report.staffMsg && <div className="note">{report.staffMsg}</div>}
-                  {matches.map(item => (
-                    <div key={item.id} className="row">
-                      <span>{CATEGORY_ICON[item.cat]} {item.name} – {item.loc} ({buildingLabel(item.building)})</span>
-                      {item.status === 'available'
-                        ? <button type="button" className="btn g" onClick={() => setClaiming(item)}>Claim</button>
-                        : <StatusPill status={item.status}>{ITEM_STATUS[item.status]}</StatusPill>}
-                    </div>
-                  ))}
+                  {matches.map(item => {
+                    const mine = myClaimFor(item.id);
+                    const mineStatus = mine && claimStatus(mine, state.claims, item);
+
+                    let action;
+                    if (mineStatus === 'pending') {
+                      action = (
+                        <>
+                          <StatusPill status="pending">Your claim is under review</StatusPill>
+                          <button type="button" className="btn l" onClick={() => setCancelling(mine)}>Cancel claim</button>
+                        </>
+                      );
+                    } else if (mineStatus === 'rejected') {
+                      action = <StatusPill status="rejected">Your claim was rejected</StatusPill>;
+                    } else if (item.status === 'available') {
+                      action = <button type="button" className="btn g" onClick={() => setClaiming(item)}>Claim</button>;
+                    } else {
+                      action = <StatusPill status={item.status}>{ITEM_STATUS[item.status]}</StatusPill>;
+                    }
+
+                    return (
+                      <div key={item.id}>
+                        <div className="row">
+                          <span>{CATEGORY_ICON[item.cat]} {item.name} – {item.loc} ({buildingLabel(item.building)})</span>
+                          {action}
+                        </div>
+                        {mineStatus === 'pending' && <ClaimQuestions claim={mine} onAnswer={answerQuestion} />}
+                      </div>
+                    );
+                  })}
                 </>
               ) : (
-                <p>Staff are still checking the found items for your request.</p>
+                <>
+                  {(report.rejectedItems || []).length > 0 && (
+                    <div className="note">
+                      The item staff matched earlier turned out not to be yours. Your report is back on the waiting list.
+                    </div>
+                  )}
+                  <p>Staff are still checking the found items for your request.</p>
+                </>
               )}
             </LostReportCard>
           );
@@ -165,6 +211,7 @@ export default function MyReports() {
                 const labels = {
                   approved: `Approved – pick up at ${pickupOffice(item?.building)}`,
                   returned: 'Returned to you',
+                  cancelled: 'Cancelled by you',
                 };
 
                 return (
@@ -173,6 +220,12 @@ export default function MyReports() {
                     <td>{formatDate(c.date)}</td>
                     <td>
                       <StatusPill status={status}>{labels[status] || capitalize(status)}</StatusPill>
+                      {status === 'rejected' && c.reason && <div className="sub">Reason: {c.reason}</div>}
+                      {status === 'pending' && (
+                        <div>
+                          <button type="button" className="btn l small" onClick={() => setCancelling(c)}>Cancel claim</button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -186,6 +239,16 @@ export default function MyReports() {
 
       <EditLostReportDialog report={editing} onSave={saveEdit} onClose={() => setEditing(null)} />
       <ClaimDialog item={claiming} onSubmit={submitClaim} onClose={() => setClaiming(null)} />
+      <ConfirmDialog
+        open={Boolean(cancelling)}
+        title="Cancel this claim?"
+        message={cancelling
+          ? `Staff will stop reviewing your claim for "${findItem(cancelling.itemId)?.name}". You can claim it again later while it's still available.`
+          : ''}
+        confirmLabel="Cancel claim"
+        onConfirm={confirmCancel}
+        onClose={() => setCancelling(null)}
+      />
       <ConfirmDialog
         open={Boolean(removing)}
         title="Remove this report?"

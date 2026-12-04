@@ -697,3 +697,137 @@ a.btn {
 .pill {
   overflow-wrap: normal;
 }
+
+/* Show / hide password */
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  padding-right: 64px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  padding: 4px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  background: var(--chip, rgba(0, 0, 0, .06));
+}
+
+/* Photos */
+img.avatar {
+  object-fit: cover;
+}
+
+.photo-preview,
+.thumb {
+  display: block;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.photo-preview {
+  width: 96px;
+  height: 96px;
+  margin: 4px 0 8px;
+}
+
+.report-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.thumb {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.proof-photo {
+  display: block;
+  max-width: 220px;
+  max-height: 180px;
+  margin: 6px 0;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.photo-row figure {
+  margin: 0;
+}
+
+.photo-row figcaption {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* "Add photo" button that opens the file picker */
+.file-btn {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  cursor: pointer;
+}
+
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.btn.small {
+  margin-top: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.pill.cancelled {
+  background: var(--chip, #eee);
+  color: var(--muted);
+}
+
+/* Return record and closed requests */
+.return-record {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.closed-requests {
+  margin-top: 14px;
+}
+
+.closed-requests summary {
+  color: var(--muted);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Questions and answers on a claim */
+.qa .note {
+  margin: 6px 0;
+}
+
+.answer-form {
+  margin-top: 6px;
+}
+
+.closed-requests > .grid {
+  margin-top: 10px;
+}

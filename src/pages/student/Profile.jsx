@@ -1,15 +1,23 @@
+import Avatar from '../../components/Avatar.jsx';
+import ChangePasswordForm from '../../components/ChangePasswordForm.jsx';
 import { useStore } from '../../data/storeContext.js';
-import { reportStage } from '../../lib/reportStage.js';
+import { readPhoto } from '../../lib/photo.js';
+import { claimStatus, reportStage } from '../../lib/reportStage.js';
 import { toast } from '../../lib/toast.js';
 
-// The logged-in student's account: their info, a summary of their activity,
+// The logged-in student's account: their info and photo, a summary of their activity,
 // and forms to change their name and password.
 export default function Profile() {
   const { state, session, act } = useStore();
 
+  // Current activity: finished reports and claims move to "Items returned" instead of being counted twice.
   const reports = state.lost.filter(l => l.ownerId === session.id);
-  const claims = state.claims.filter(c => c.ownerId === session.id);
   const returned = reports.filter(r => reportStage(r, state.claims, state.items).status === 'returned').length;
+  const activeReports = reports.length - returned;
+  const claimsInProgress = state.claims
+    .filter(c => c.ownerId === session.id)
+    .filter(c => ['pending', 'approved'].includes(claimStatus(c, state.claims, state.items.find(i => i.id === c.itemId))))
+    .length;
 
   function saveName(e) {
     e.preventDefault();
@@ -17,17 +25,20 @@ export default function Profile() {
     toast(result.ok ? 'Name updated' : result.error);
   }
 
-  function savePassword(e) {
-    e.preventDefault();
-    const form = e.target;
-    const result = act.changePassword(Object.fromEntries(new FormData(form)));
-
-    if (!result.ok) {
-      toast(result.error);
+  async function changePhoto(e) {
+    const photo = await readPhoto(e.target.files[0]);
+    e.target.value = '';
+    if (!photo) {
+      toast('That file is not a photo we can use');
       return;
     }
-    form.reset();
-    toast('Password changed. Use it the next time you log in.');
+    act.updateProfilePhoto(photo);
+    toast('Profile photo updated');
+  }
+
+  function removePhoto() {
+    act.updateProfilePhoto('');
+    toast('Profile photo removed');
   }
 
   return (
@@ -36,17 +47,25 @@ export default function Profile() {
       <span className="brush" />
 
       <div className="card profile-card">
-        <div className="avatar" aria-hidden="true">{session.name.trim()[0]?.toUpperCase()}</div>
+        <Avatar name={session.name} photo={session.photo} />
         <div>
           <h3>{session.name}</h3>
           <p>Student ID: <b className="nowrap">{session.id}</b></p>
           <p>Account type: Student</p>
+          <div className="row" style={{ marginTop: 6 }}>
+            <label className="btn l file-btn">
+              {session.photo ? 'Change photo' : 'Add photo'}
+              <input type="file" accept="image/*" onChange={changePhoto} aria-label="Profile photo" />
+            </label>
+            {session.photo && <button type="button" className="btn l" onClick={removePhoto}>Remove photo</button>}
+          </div>
+          <p className="sub">Optional. Staff see it when checking your claim and handing over your item.</p>
         </div>
       </div>
 
       <div className="stats" style={{ marginTop: 14 }}>
-        <div className="stat"><b>{reports.length}</b>Lost reports</div>
-        <div className="stat"><b>{claims.length}</b>Claims</div>
+        <div className="stat"><b>{activeReports}</b>Active reports</div>
+        <div className="stat"><b>{claimsInProgress}</b>Claims in progress</div>
         <div className="stat"><b>{returned}</b>Items returned</div>
       </div>
 
@@ -61,22 +80,7 @@ export default function Profile() {
           </div>
         </form>
 
-        <form onSubmit={savePassword} className="card">
-          <h3>Change password</h3>
-          <label htmlFor="profile-current">Current password</label>
-          <input id="profile-current" type="password" name="current" required autoComplete="current-password" />
-
-          <label htmlFor="profile-pw">New password</label>
-          <input id="profile-pw" type="password" name="pw" required minLength={6} autoComplete="new-password" />
-
-          <label htmlFor="profile-confirm">Confirm new password</label>
-          <input id="profile-confirm" type="password" name="confirm" required autoComplete="new-password" />
-
-          <p className="sub">At least 6 characters.</p>
-          <div className="row">
-            <button className="btn g">Change password</button>
-          </div>
-        </form>
+        <ChangePasswordForm />
       </div>
     </>
   );

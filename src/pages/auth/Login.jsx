@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import Brand from '../../components/Brand.jsx';
+import PasswordInput from '../../components/PasswordInput.jsx';
 import { WILD } from '../../data/constants.js';
 import { useStore } from '../../data/storeContext.js';
 import { adminCanSee } from '../../lib/buildings.js';
@@ -56,7 +57,7 @@ export default function Login() {
           <input id="login-id" name="id" required autoComplete="username" />
 
           <label htmlFor="login-pw">Password</label>
-          <input id="login-pw" type="password" name="pw" required autoComplete="current-password" />
+          <PasswordInput id="login-pw" name="pw" required autoComplete="current-password" />
 
           <div className="row">
             <button className="btn g">Log in</button>

@@ -1,20 +1,23 @@
 import { CATEGORIES, REPORT_BUILDINGS } from '../data/constants.js';
 import { readReportForm, toLocalInput } from '../lib/lostReport.js';
+import { readPhotoField } from '../lib/photo.js';
 import { toast } from '../lib/toast.js';
 import Dialog from './Dialog.jsx';
+import PhotoPicker from './PhotoPicker.jsx';
 
 // Lets a student fix their own lost report while staff are still looking for it.
 // `report` is the report being edited, or null when closed.
 export default function EditLostReportDialog({ report, onSave, onClose }) {
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const { fields, error } = readReportForm(e.target);
+    const form = e.target;
+    const { fields, error } = readReportForm(form);
 
     if (error) {
       toast(error);
       return;
     }
-    onSave(fields);
+    onSave({ ...fields, photo: await readPhotoField(form) });
   }
 
   return (
@@ -58,6 +61,8 @@ export default function EditLostReportDialog({ report, onSave, onClose }) {
 
             <label htmlFor="edit-desc">Description</label>
             <textarea id="edit-desc" name="desc" required maxLength={400} defaultValue={report.desc} />
+
+            <PhotoPicker id="edit-photo" current={report.photo} />
 
             <div className="row">
               <button className="btn g">Save changes</button>
