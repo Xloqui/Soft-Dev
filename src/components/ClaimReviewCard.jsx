@@ -23,7 +23,7 @@ export default function ClaimReviewCard({ claim, item, report, studentPhoto, onA
         <h3>{claim.ownerName} → {item?.name}</h3>
       </div>
       <p>
-        Student ID {claim.ownerId} · claimed {formatDate(claim.date)}
+        Student ID {claim.ownerStudentId} · claimed {formatDate(claim.date)}
         <br />
         {CATEGORY_ICON[item?.cat]} {item?.cat} · {item?.color || '—'} · found at {item?.loc} · {formatDate(item?.date)}
       </p>

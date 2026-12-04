@@ -30,22 +30,26 @@ export default function ReportLostItem() {
       return;
     }
 
-    act.addLostReport({ ...fields, photo: (await readPhotoField(form)) || '' });
+    const result = await act.addLostReport({ ...fields, photo: (await readPhotoField(form)) || '' });
+    if (!result.ok) {
+      toast(result.error);
+      return;
+    }
     form.reset();
     setMaxDate(toLocalInput(new Date()));
     toast('Report submitted. Staff will check the found items.');
   }
 
-  function saveEdit(fields) {
-    const result = act.updateLostReport(editing.id, fields);
+  async function saveEdit(fields) {
+    const result = await act.updateLostReport(editing.id, fields);
     setEditing(null);
     toast(result.ok ? 'Report updated' : result.error);
   }
 
-  function confirmRemove() {
-    act.removeLostReport(removing.id);
+  async function confirmRemove() {
+    const result = await act.removeLostReport(removing.id);
     setRemoving(null);
-    toast('Report removed');
+    toast(result.ok ? 'Report removed' : result.error);
   }
 
   return (

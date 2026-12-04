@@ -21,8 +21,7 @@ Each building has its own admin account. Admins post the items found in their bu
 
 ## Tech Stack
 - **Frontend:** React (Vite), React Router, plain CSS (`src/index.css`, notebook theme)
-- **Data (for now):** browser `localStorage`, through `src/data/store.js`
-- **Backend (Phase 2):** Supabase (login, PostgreSQL database, photo storage)
+- **Backend:** Supabase (login with school email verification, PostgreSQL database, private photo storage), through `src/data/store.js`
 - **Hosting (Phase 3):** Vercel or GitHub Pages
 
 ## Prerequisites
@@ -43,16 +42,21 @@ Each building has its own admin account. Admins post the items found in their bu
 2.) Type in the terminal:
     git checkout main
     git pull
-    npm install   ##Downloads React, Vite, React Router, ESLint
+    npm install   ##Downloads React, Vite, React Router, Supabase, ESLint
+3.) Create a file named .env.local next to package.json (ask Walter for the two values):
+    VITE_SUPABASE_URL=https://xxxx.supabase.co
+    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxx
+4.) Type in the terminal:
     npm run dev
-3.) Open http://localhost:5173. You should see the login page.
+5.) Open http://localhost:5173. You should see the login page.
 ```
+`.env.local` is ignored by Git. Never commit it. The database setup is in [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 **Test logins**
-- Staff: click **Admin / Staff**, then `gle`, `nge`, `acad`, or `citu` (password `admin123` for all)
-- Student: click **Create one** on the login page to register, then log in
+- Staff: click **Admin / Staff** and use your building's username (`gle`, `nge`, `acad`, or `citu`). Passwords are shared privately within the team, never in this repo.
+- Student: click **Create one**, sign up with a **@cit.edu** email, click the link in the verification email, then log in with that email
 
-**Reset demo data:** F12 → Console → paste `localStorage.removeItem('clf-react-v2'); location.reload();` and press Enter.
+Everyone shares the same online database, so the data you add is seen by the whole team.
 
 ## Project Structure
 ```
@@ -105,7 +109,8 @@ legacy/           # Old plain-JS version, for reference only
   ```jsx
   const { state, session, act } = useStore();   // act.addLostReport({...})
   ```
-  New actions go in `src/data/store.js`. Never use `localStorage` directly in a page.
+  New actions go in `src/data/store.js` (they are async: `const result = await act.submitClaim(...)`).
+  Never call Supabase directly from a page.
 - `ItemCard` (full found-item details) is for **staff pages only**.
 - Add your routes to `src/App.jsx` in your own block. If you get a merge conflict there, keep **both** sides' routes.
 - Images go in `public/assets/` and are used as `/assets/name.png`.
@@ -118,6 +123,8 @@ legacy/           # Old plain-JS version, for reference only
 - **`'npm' is not recognized`?** Install Node.js, then close and reopen VS Code.
 - **PowerShell says `running scripts is disabled on this system`?** Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 - **Blank page?** Press F12 → Console and read the red error.
+- **"The app isn't connected to the database yet"?** Your `.env.local` is missing or misspelled. Fix it, then stop and restart `npm run dev`.
+- **Verification email never arrives?** The free Supabase email only sends to Supabase team members (about 2 per hour). Ask Walter to invite your school email to the Supabase project.
 - **Not sure which branch you're on?** Run `git branch`; the current one has a `*`.
 
 ## Documents

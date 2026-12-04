@@ -24,20 +24,20 @@ export default function Claims() {
     l => l.ownerId === claim.ownerId && (l.matched || []).includes(claim.itemId),
   );
 
-  function approve(claim) {
-    act.decideClaim(claim.id, true);
-    toast(`Claim approved. ${claim.ownerName} has been told to pick it up.`);
+  async function approve(claim) {
+    const result = await act.decideClaim(claim.id, true);
+    toast(result.ok ? `Claim approved. ${claim.ownerName} has been told to pick it up.` : result.error);
   }
 
-  function sendQuestion(question) {
-    const result = act.askClaimQuestion(asking.id, question);
+  async function sendQuestion(question) {
+    const result = await act.askClaimQuestion(asking.id, question);
     if (result.ok) setAsking(null);
     toast(result.ok ? `Question sent to ${asking.ownerName}` : result.error);
   }
 
-  function confirmReject(reason) {
-    act.decideClaim(rejecting.id, false, reason);
-    toast('Claim rejected');
+  async function confirmReject(reason) {
+    const result = await act.decideClaim(rejecting.id, false, reason);
+    toast(result.ok ? 'Claim rejected' : result.error);
     setRejecting(null);
   }
 

@@ -16,7 +16,7 @@ What you'll have at the end: the database tables, access rules, photo storage, t
 ('student_email_domain', 'cit.edu');
 ```
 
-**2. The admin login emails.** Supabase logs everyone in with an email, so each admin username needs an email behind it. Admins still type `gle` + `admin123` in the app; the app looks up the email.
+**2. The admin login emails.** Supabase logs everyone in with an email, so each admin username needs an email behind it. Admins still type `gle` and their password in the app; the app looks up the email.
 
 The SQL uses Gmail "plus" addresses: `citlostfound+gle@gmail.com`, `+nge`, `+acad`, `+citu`. All of them deliver to one inbox, `citlostfound@gmail.com`.
 
@@ -79,7 +79,7 @@ This is where the "verify your email" link sends students.
 The SQL already knows which emails are admins; now create their logins.
 
 1. **Authentication** → **Users** → **Add user** → **Create new user**.
-2. Email: `citlostfound+gle@gmail.com` · Password: `admin123`
+2. Email: `citlostfound+gle@gmail.com` · Password: a strong password (keep it private; never put it in the repo)
 3. Tick **Auto Confirm User** (so no verification email is needed).
 4. **Create user**.
 5. Repeat for `+nge`, `+acad`, `+citu`.
@@ -88,7 +88,7 @@ The SQL already knows which emails are admins; now create their logins.
 
 If you get an error like *"Please sign up with your CIT-U school email"*, the email you typed doesn't match `admin_accounts` exactly. Check spelling.
 
-> `admin123` is the password the team agreed on for the demo. Anyone who reads the README can log in as an admin, so change them before real use (**Users** → click the user → **Send password recovery**, or delete and recreate).
+> Keep admin passwords out of GitHub and chat groups that outsiders can see. Each admin can change their password on the app's **Account** page.
 
 ## Step 6: Email sending (important for testing)
 
@@ -143,9 +143,9 @@ You should see the 4 admins in both lists and your email domain in the last one.
 
 If something went wrong and you want a clean database: **Project Settings** → **General** → **Delete project**, then begin again at step 1. (Simplest for a school project; it takes 2 minutes.)
 
-## What's next
+## How the app uses it
 
-The app still saves to the browser (`store.js`). Next, each member connects their pages to Supabase:
+The app connects through `src/lib/supabase.js` and reads/writes only in `src/data/store.js`:
 
 | Area | Uses |
 |---|---|

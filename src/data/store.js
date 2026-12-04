@@ -1,486 +1,506 @@
-// All app data and every action that changes it.
+// All app data and every action that changes it, stored in Supabase.
 //
-// For now the data is saved in the browser's localStorage, so each browser has
-// its own copy. When we add Supabase, only this file (and StoreProvider.jsx)
-// should need to change. The pages call the same action names either way.
+// loadData() reads everything the logged-in user is allowed to see and turns it into the same
+// shape the pages used before (state.items, state.lost, state.claims, state.notes, state.accounts),
+// so the pages didn't need to be rewritten. The database's access rules decide what each user
+// gets back: students only ever receive found items staff matched to them.
 //
-// Each action receives a copy of the state (`s`) and changes it directly.
-// StoreProvider saves the result and re-renders the pages.
+// Every action is async and returns { ok: true } or { ok: false, error: '...' }.
+// Actions that change several tables call the database functions in supabase/schema.sql.
 
-import { BUILDINGS } from './constants.js';
-import { adminCanSee, buildingLabel, mailboxesFor, pickupOffice, staffMailbox } from '../lib/buildings.js';
+import { supabase } from '../lib/supabase.js';
+import { toLocalInput } from '../lib/lostReport.js';
 
-// v2: building admins (data saved by older versions is not reused).
-const STORAGE_KEY = 'clf-react-v2';
-const DAY = 24 * 60 * 60 * 1000;
+const ms = value => (value ? new Date(value).getTime() : null);
+const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 
-function sampleData() {
-  const now = Date.now();
+// The username each building admin types on the login page.
+const ADMIN_USERNAME = { GLE: 'gle', NGE: 'nge', ACAD: 'acad', CAMPUS: 'citu' };
+
+/* ---------- photos (private Storage buckets) ---------- */
+
+// Turns a photo from readPhoto() (a small JPEG data URL) into bytes for upload.
+function dataUrlToBytes(dataUrl) {
+  const base64 = dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+// Uploads a photo into `folder` of `bucket` and returns its path, e.g. "ACAD/9f1c….jpg".
+async function uploadPhoto(bucket, folder, dataUrl) {
+  const path = `${folder}/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(path, dataUrlToBytes(dataUrl), { contentType: 'image/jpeg' });
+  if (error) throw new Error('The photo could not be uploaded. Try again or leave it out.');
+  return path;
+}
+
+async function removePhoto(bucket, path) {
+  if (path) await supabase.storage.from(bucket).remove([path]);
+}
+
+// Handles a photo field from a form: undefined = keep, '' = remove, data URL = replace.
+// Returns the path to save (undefined = don't change the column).
+async function nextPhotoPath(bucket, folder, photo, currentPath) {
+  if (photo === undefined) return undefined;
+  if (!photo) {
+    await removePhoto(bucket, currentPath);
+    return null;
+  }
+  const path = await uploadPhoto(bucket, folder, photo);
+  await removePhoto(bucket, currentPath);
+  return path;
+}
+
+// Private photos are shown through short-lived links. Gets them in one request per bucket.
+async function signedUrls(bucket, paths) {
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (!unique.length) return {};
+  const { data } = await supabase.storage.from(bucket).createSignedUrls(unique, 60 * 60);
+  const urls = {};
+  (data || []).forEach(d => { if (d.signedUrl) urls[d.path] = d.signedUrl; });
+  return urls;
+}
+
+/* ---------- reading ---------- */
+
+async function rows(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+// The logged-in user's profile, as the `session` object the pages use.
+export async function loadSession(user) {
+  const { data: p, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (error || !p) return null;
+
+  const photo = p.photo_path ? (await signedUrls('avatars', [p.photo_path]))[p.photo_path] || '' : '';
 
   return {
-    // One admin account per building (demo password for all: admin123).
-    accounts: [
-      { id: 'gle', pw: 'admin123', role: 'admin', name: BUILDINGS.GLE.admin, building: 'GLE' },
-      { id: 'nge', pw: 'admin123', role: 'admin', name: BUILDINGS.NGE.admin, building: 'NGE' },
-      { id: 'acad', pw: 'admin123', role: 'admin', name: BUILDINGS.ACAD.admin, building: 'ACAD' },
-      { id: 'citu', pw: 'admin123', role: 'admin', name: BUILDINGS.CAMPUS.admin, building: 'CAMPUS' },
-    ],
-    session: null,
-    items: [
-      {
-        id: 1,
-        name: 'Black backpack',
-        desc: 'Black Jansport with a keychain of a small bear',
-        hidden: 'Front pocket has a blue pen and a CIT-U parking receipt',
-        cat: 'Bags',
-        color: 'Black',
-        loc: 'Library, 2nd floor',
-        building: 'ACAD',
-        date: now - 2 * DAY,
-        status: 'available',
-      },
-      {
-        id: 2,
-        name: 'Wireless earbuds',
-        desc: 'White case, scratched on the lid',
-        hidden: 'Name "MJ" written in marker inside the case lid',
-        cat: 'Electronics',
-        color: 'White',
-        loc: 'Cafeteria',
-        building: 'CAMPUS',
-        date: now - DAY,
-        status: 'available',
-      },
-      {
-        id: 3,
-        name: 'Student ID',
-        desc: 'ID card, name partly hidden by a sticker',
-        hidden: 'Sticker is a yellow smiley; ID number ends in 042',
-        cat: 'IDs & Cards',
-        color: 'Blue',
-        loc: 'Gym entrance',
-        building: 'GLE',
-        date: now - 4 * DAY,
-        status: 'available',
-      },
-      {
-        id: 4,
-        name: 'Blue umbrella',
-        desc: 'Folding umbrella with a white handle',
-        hidden: 'Initials "KP" scratched on the handle',
-        cat: 'Other',
-        color: 'Blue',
-        loc: 'NGE lobby',
-        building: 'NGE',
-        date: now - 3 * DAY,
-        status: 'available',
-      },
-    ],
-    lost: [],
-    claims: [],
-    notes: [],
-    nextId: 10,
+    id: p.id,
+    role: p.role,
+    name: p.full_name,
+    email: user.email,
+    studentId: p.student_id || '',
+    username: ADMIN_USERNAME[p.building] || '',
+    building: p.building || undefined,
+    photo,
+    photoPath: p.photo_path || '',
   };
 }
 
-export function loadState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved) return saved;
-  } catch {
-    // Ignore broken or missing data and start fresh.
-  }
-  return sampleData();
-}
+// Everything the logged-in user may see, in the shape the pages expect.
+export async function loadData(session) {
+  const isAdmin = session.role === 'admin';
+  const [profiles, reports, found, secrets, matches, claims, questions, notes] = await Promise.all([
+    rows(supabase.from('profiles').select('id, role, student_id, full_name, building, photo_path')),
+    rows(supabase.from('lost_reports').select('*').order('created_at', { ascending: false })),
+    rows(supabase.from('found_items').select('*').order('found_at', { ascending: false })),
+    isAdmin ? rows(supabase.from('found_item_secrets').select('*')) : [],
+    rows(supabase.from('matches').select('*')),
+    rows(supabase.from('claims').select('*').order('created_at', { ascending: false })),
+    rows(supabase.from('claim_questions').select('*').order('asked_at')),
+    rows(supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(200)),
+  ]);
 
-export function saveState(state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Storage can be full or blocked (e.g. private mode). The app still works until refresh.
-  }
-}
+  const [foundUrls, reportUrls, claimUrls, avatarUrls] = await Promise.all([
+    signedUrls('found-photos', found.map(f => f.photo_path)),
+    signedUrls('report-photos', reports.map(r => r.photo_path)),
+    signedUrls('claim-photos', claims.map(c => c.proof_photo_path)),
+    isAdmin ? signedUrls('avatars', profiles.map(p => p.photo_path)) : {},
+  ]);
 
-/* ---------- small helpers used by the actions ---------- */
+  const person = Object.fromEntries(profiles.map(p => [p.id, p]));
+  const hidden = Object.fromEntries(secrets.map(s => [s.found_item_id, s.hidden_details]));
 
-function newId(s) {
-  return s.nextId++;
-}
+  const items = found.map(f => ({
+    id: f.id,
+    name: f.item_name,
+    cat: f.category,
+    color: f.color || '',
+    loc: f.location,
+    desc: f.description,
+    hidden: hidden[f.id] || '',
+    photo: foundUrls[f.photo_path] || '',
+    photoPath: f.photo_path || '',
+    building: f.building,
+    date: ms(f.found_at),
+    status: f.status,
+    returnRecord: f.returned_at
+      ? {
+        date: ms(f.returned_at),
+        releasedBy: f.released_by || '',
+        receivedBy: person[f.received_by]?.full_name || '',
+        receivedById: person[f.received_by]?.student_id || '',
+      }
+      : undefined,
+  }));
 
-function notify(s, owner, text) {
-  s.notes.unshift({ id: newId(s), owner, text, date: Date.now(), read: false });
-}
+  const lost = reports.map(r => {
+    const mine = matches.filter(m => m.lost_report_id === r.id);
+    return {
+      id: r.id,
+      ownerId: r.student_id,
+      ownerName: person[r.student_id]?.full_name || 'Student',
+      ownerStudentId: person[r.student_id]?.student_id || '',
+      name: r.item_name,
+      cat: r.category,
+      color: r.color || '',
+      building: r.building || 'UNSURE',
+      date: toLocalInput(new Date(r.lost_at)),
+      desc: r.description,
+      photo: reportUrls[r.photo_path] || '',
+      photoPath: r.photo_path || '',
+      status: r.status,
+      matched: mine.filter(m => m.status === 'active').map(m => m.found_item_id),
+      rejectedItems: mine.filter(m => m.status === 'rejected').map(m => m.found_item_id),
+      staffMsg: r.staff_message || '',
+      notified: ms(r.notified_at),
+      edited: ms(r.edited_at),
+      reopened: ms(r.reopened_at),
+      created: ms(r.created_at),
+    };
+  });
 
-// Sends a notice about a student's report to the admin(s) who handle it.
-function notifyAdmins(s, report, text) {
-  mailboxesFor(report).forEach(mailbox => notify(s, mailbox, text));
-}
+  const claimList = claims.map(c => ({
+    id: c.id,
+    itemId: c.found_item_id,
+    ownerId: c.student_id,
+    ownerName: person[c.student_id]?.full_name || 'Student',
+    ownerStudentId: person[c.student_id]?.student_id || '',
+    proof: c.proof,
+    proofPhoto: claimUrls[c.proof_photo_path] || '',
+    status: c.status,
+    reason: c.reason || '',
+    date: ms(c.created_at),
+    decidedAt: ms(c.decided_at),
+    questions: questions
+      .filter(q => q.claim_id === c.id)
+      .map(q => ({ id: q.id, question: q.question, askedAt: ms(q.asked_at), answer: q.answer || '', answeredAt: ms(q.answered_at) })),
+  }));
 
-// Staff may only change items from their own building.
-function ownItem(s, itemId) {
-  const item = s.items.find(i => i.id === itemId);
-  return item && item.building === s.session.building ? item : null;
-}
+  const noteList = notes.map(n => ({
+    id: n.id,
+    owner: n.recipient_id || `#staff:${n.recipient_building}`,
+    text: n.message,
+    date: ms(n.created_at),
+    read: n.is_read,
+  }));
 
-// After a student's claim is rejected, the matched item clearly isn't theirs, so their real item is still lost.
-// Take the item off their report, remember it (so it isn't suggested again), and if nothing else is matched,
-// put the report back on the waiting list. Returns true when the report was reopened.
-function reopenAfterRejection(s, claim, item) {
-  const report = s.lost.find(l => l.ownerId === claim.ownerId && (l.matched || []).includes(item.id));
-  if (!report) return false;
+  const accounts = profiles.map(p => ({
+    id: p.id,
+    role: p.role,
+    name: p.full_name,
+    studentId: p.student_id || '',
+    photo: avatarUrls[p.photo_path] || '',
+  }));
 
-  report.matched = report.matched.filter(id => id !== item.id);
-  report.rejectedItems = [...new Set([...(report.rejectedItems || []), item.id])];
-  if (report.matched.length) return false;
-
-  report.status = 'open';
-  report.reopened = Date.now();
-  notifyAdmins(s, report, `${report.ownerName}'s request "${report.name}" is back to waiting for review: their claim for "${item.name}" was rejected.`);
-  return true;
-}
-
-const BACK_ON_LIST = ' Your report is back on the waiting list, and staff will keep looking for your item.';
-
-function where(item) {
-  return `${item.loc}, ${buildingLabel(item.building)}`;
+  return { items, lost, claims: claimList, notes: noteList, accounts };
 }
 
 /* ---------- actions ---------- */
+// Each receives `ctx` = { session, state } first, then the same arguments the pages passed before.
+
+// Database errors raised by our functions are already written for users; others get a general message.
+function friendly(error) {
+  const text = error?.message || '';
+  if (/fetch|network/i.test(text)) return 'Can\'t reach the server. Check your internet connection and try again.';
+  if (/row-level security|permission denied/i.test(text)) return 'You are not allowed to do that.';
+  return text || 'Something went wrong. Please try again.';
+}
+
+async function call(fn, args) {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
 
 export const actions = {
-  // Returns { ok: true } or { ok: false, error: '...' }.
- login(s, { role, id, pw }) {
-    const userId = (id || '').trim().toLowerCase();
-    const account = s.accounts.find(a => a.id === userId && a.role === role);
+  async login(ctx, { role, id, pw }) {
+    let email = (id || '').trim().toLowerCase();
 
-    if (!account || account.pw !== pw) {
-      return { ok: false, error: 'Wrong ID or password' };
+    if (role === 'admin') {
+      const { data } = await supabase.rpc('admin_email_for', { p_username: email });
+      if (!data) return fail('Wrong username or password');
+      email = data;
     }
 
-    s.session = { id: account.id, role: account.role, name: account.name, photo: account.photo || '' };
-    if (account.building) s.session.building = account.building;
-    return { ok: true, building: account.building };
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pw });
+    if (error) {
+      if (error.code === 'email_not_confirmed') {
+        return fail('Please verify your email first. Check your school inbox for the link.', { unverified: true });
+      }
+      return fail(role === 'admin' ? 'Wrong username or password' : 'Wrong email or password');
+    }
+
+    const { data: profile } = await supabase.from('profiles').select('role, building').eq('id', data.user.id).maybeSingle();
+    if (!profile || profile.role !== role) {
+      await supabase.auth.signOut();
+      return fail(role === 'admin' ? 'That is not a staff account' : 'This is a staff account. Use the Admin / Staff tab.');
+    }
+
+    let waiting = 0;
+    if (role === 'admin') {
+      const { count } = await supabase.from('lost_reports').select('id', { count: 'exact', head: true }).eq('status', 'open');
+      waiting = count || 0;
+    }
+    return { ok: true, building: profile.building, waiting, skipReload: true };
   },
 
-  // Creates a STUDENT account. Staff accounts can't be registered here.
-  register(s, { id, name, pw, confirm }) {
-    const userId = (id || '').trim().toLowerCase();
+  // Creates a STUDENT account. Supabase emails a verification link; they can log in after clicking it.
+  async register(ctx, { email, studentId, name, pw, confirm }) {
+    const mail = (email || '').trim().toLowerCase();
+    const id = (studentId || '').trim();
     const fullName = (name || '').trim();
 
-    if (!userId || !fullName) return { ok: false, error: 'Enter your student ID and full name' };
-    if (!/^[a-z0-9._-]{3,}$/.test(userId)) {
-      return { ok: false, error: 'ID must be 3+ characters (letters, numbers, . _ -)' };
-    }
-    if ((pw || '').length < 6) return { ok: false, error: 'Password must be at least 6 characters' };
-    if (pw !== confirm) return { ok: false, error: 'Passwords do not match' };
-    if (s.accounts.some(a => a.id === userId)) {
-      return { ok: false, error: 'That ID is already registered' };
-    }
+    const { data: setting } = await supabase.from('app_settings').select('value').eq('key', 'student_email_domain').maybeSingle();
+    const domain = setting?.value || 'cit.edu';
 
-    s.accounts.push({ id: userId, pw, role: 'student', name: fullName });
-    return { ok: true };
-  },
+    if (!mail.endsWith(`@${domain}`)) return fail(`Use your CIT-U school email (ending in @${domain})`);
+    if (!/^[A-Za-z0-9-]{4,20}$/.test(id)) return fail('Enter your student ID (e.g. 2021-00001)');
+    if (fullName.length < 2) return fail('Enter your full name');
+    if ((pw || '').length < 6) return fail('Password must be at least 6 characters');
+    if (pw !== confirm) return fail('Passwords do not match');
 
-  logout(s) {
-    s.session = null;
-  },
-
-  // The logged-in user changes their display name.
-  // Their name is also updated on their existing reports and claims, so staff see the new one.
-  updateProfileName(s, name) {
-    const fullName = (name || '').trim();
-    if (fullName.length < 2) return { ok: false, error: 'Enter your full name' };
-
-    const me = s.session;
-    const account = s.accounts.find(a => a.id === me.id && a.role === me.role);
-    if (!account) return { ok: false, error: 'Account not found' };
-
-    account.name = fullName;
-    me.name = fullName;
-    s.lost.forEach(l => { if (l.ownerId === me.id) l.ownerName = fullName; });
-    s.claims.forEach(c => { if (c.ownerId === me.id) c.ownerName = fullName; });
-    return { ok: true };
-  },
-
-  // The logged-in user sets or removes their profile photo ('' removes it).
-  // Staff see it when reviewing claims and handing over items, to check it's the right person.
-  updateProfilePhoto(s, photo) {
-    const me = s.session;
-    const account = s.accounts.find(a => a.id === me.id && a.role === me.role);
-    if (!account) return { ok: false, error: 'Account not found' };
-
-    account.photo = photo || '';
-    me.photo = account.photo;
-    return { ok: true };
-  },
-
-  // The logged-in user changes their password (same rules as Register).
-  changePassword(s, { current, pw, confirm }) {
-    const me = s.session;
-    const account = s.accounts.find(a => a.id === me.id && a.role === me.role);
-
-    if (!account || account.pw !== current) return { ok: false, error: 'Your current password is wrong' };
-    if ((pw || '').length < 6) return { ok: false, error: 'New password must be at least 6 characters' };
-    if (pw !== confirm) return { ok: false, error: 'New passwords do not match' };
-    if (pw === current) return { ok: false, error: 'New password must be different from the current one' };
-
-    account.pw = pw;
-    return { ok: true };
-  },
-
-  markNotesRead(s, mailbox) {
-    s.notes.forEach(n => {
-      if (n.owner === mailbox) n.read = true;
+    const { data, error } = await supabase.auth.signUp({
+      email: mail,
+      password: pw,
+      options: {
+        data: { full_name: fullName, student_id: id },
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
     });
+
+    if (error) {
+      // The only sign-up check left for the database is the student ID being unique.
+      if (/database error/i.test(error.message)) return fail('That student ID is already registered');
+      if (/rate limit/i.test(error.message)) return fail('Too many sign-ups right now. Please wait a few minutes and try again.');
+      return fail(friendly(error));
+    }
+    // Supabase hides whether an email exists; an empty identities list means it's already registered.
+    if (data.user && data.user.identities?.length === 0) return fail('That email is already registered. Log in instead.');
+    return { ok: true, email: mail, skipReload: true };
+  },
+
+  async resendVerification(ctx, email) {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: (email || '').trim().toLowerCase(),
+      options: { emailRedirectTo: `${window.location.origin}/login` },
+    });
+    return error ? fail(friendly(error)) : { ok: true, skipReload: true };
+  },
+
+  async logout() {
+    await supabase.auth.signOut();
+    return { ok: true, skipReload: true };
+  },
+
+  async updateProfileName({ session }, name) {
+    const fullName = (name || '').trim();
+    if (fullName.length < 2) return fail('Enter your full name');
+    const { error } = await supabase.from('profiles').update({ full_name: fullName }).eq('id', session.id);
+    if (error) throw error;
+    return { ok: true, reloadSession: true };
+  },
+
+  // photo: a data URL to set, or '' to remove.
+  async updateProfilePhoto({ session }, photo) {
+    const path = await nextPhotoPath('avatars', session.id, photo || '', session.photoPath);
+    const { error } = await supabase.from('profiles').update({ photo_path: path }).eq('id', session.id);
+    if (error) throw error;
+    return { ok: true, reloadSession: true };
+  },
+
+  async changePassword({ session }, { current, pw, confirm }) {
+    if ((pw || '').length < 6) return fail('New password must be at least 6 characters');
+    if (pw !== confirm) return fail('New passwords do not match');
+    if (pw === current) return fail('New password must be different from the current one');
+
+    // Supabase doesn't ask for the current password, so check it by logging in with it.
+    const check = await supabase.auth.signInWithPassword({ email: session.email, password: current });
+    if (check.error) return fail('Your current password is wrong');
+
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) return fail(friendly(error));
+    return { ok: true, skipReload: true };
+  },
+
+  async markNotesRead({ session }, mailbox) {
+    let query = supabase.from('notifications').update({ is_read: true }).eq('is_read', false);
+    query = mailbox.startsWith('#staff:')
+      ? query.eq('recipient_building', session.building)
+      : query.eq('recipient_id', session.id);
+    const { error } = await query;
+    if (error) throw error;
+    return { ok: true };
   },
 
   /* ----- student ----- */
 
-  addLostReport(s, fields) {
-    const me = s.session;
-    const report = {
-      id: newId(s),
-      ownerId: me.id,
-      ownerName: me.name,
-      name: fields.name,
-      cat: fields.cat,
-      color: fields.color,
-      // Where it was lost: GLE / NGE / ACAD / CAMPUS, or UNSURE. The exact spot goes in the description.
-      building: fields.building || 'UNSURE',
-      date: fields.date,
-      desc: fields.desc,
-      photo: fields.photo || '',
-      status: 'open',
-      matched: [],
-      created: Date.now(),
-    };
-
-    s.lost.unshift(report);
-    notifyAdmins(s, report, `New request from ${me.name}: lost "${report.name}" (${report.cat}, ${buildingLabel(report.building)}).`);
-  },
-
-  // A student fixes their own report. Only allowed while it's still "Waiting for staff",
-  // because once staff have matched it, changing the details could confuse the match.
-  updateLostReport(s, id, fields) {
-    const report = s.lost.find(l => l.id === id && l.ownerId === s.session.id);
-    if (!report) return { ok: false, error: 'Report not found' };
-    if (report.status !== 'open') {
-      return { ok: false, error: 'Staff already found a match, so this report can no longer be edited' };
-    }
-
-    report.name = fields.name;
-    report.cat = fields.cat;
-    report.color = fields.color;
-    report.building = fields.building || 'UNSURE';
-    report.date = fields.date;
-    report.desc = fields.desc;
-    if (fields.photo !== undefined) report.photo = fields.photo;
-    report.edited = Date.now();
-
-    notifyAdmins(s, report, `${report.ownerName} updated their request: lost "${report.name}" (${report.cat}, ${buildingLabel(report.building)}).`);
-    return { ok: true };
-  },
-
-  removeLostReport(s, id) {
-    s.lost = s.lost.filter(l => !(l.id === id && l.ownerId === s.session.id));
-  },
-
-  submitClaim(s, itemId, proof, proofPhoto) {
-    const me = s.session;
-    const item = s.items.find(i => i.id === itemId);
-    if (!item || item.status !== 'available') return { ok: false, error: 'This item can no longer be claimed' };
-
-    // A student whose claim for this item was rejected can't keep guessing.
-    if (s.claims.some(c => c.itemId === itemId && c.ownerId === me.id && c.status === 'rejected')) {
-      return { ok: false, error: `Your claim for this item was already rejected. Contact ${pickupOffice(item.building)} if you have more proof.` };
-    }
-
-    s.claims.unshift({
-      id: newId(s),
-      itemId,
-      ownerId: me.id,
-      ownerName: me.name,
-      proof,
-      proofPhoto: proofPhoto || '',
-      status: 'pending',
-      date: Date.now(),
+  async addLostReport({ session }, fields) {
+    const photoPath = fields.photo ? await uploadPhoto('report-photos', session.id, fields.photo) : null;
+    const { error } = await supabase.from('lost_reports').insert({
+      item_name: fields.name,
+      category: fields.cat,
+      color: fields.color || null,
+      building: fields.building === 'UNSURE' ? null : fields.building,
+      lost_at: new Date(fields.date).toISOString(),
+      description: fields.desc,
+      photo_path: photoPath,
     });
-    item.status = 'pending';
-    notify(s, staffMailbox(item.building), `${me.name} submitted a claim for "${item.name}".`);
+    if (error) {
+      await removePhoto('report-photos', photoPath);
+      throw error;
+    }
     return { ok: true };
   },
 
-  // A student withdraws their own claim while it's still being reviewed.
-  cancelClaim(s, claimId) {
-    const me = s.session;
-    const claim = s.claims.find(c => c.id === claimId && c.ownerId === me.id);
-    if (!claim || claim.status !== 'pending') return { ok: false, error: 'This claim can no longer be cancelled' };
+  // Only allowed while the report is still "Waiting for staff" (the database checks this too).
+  async updateLostReport({ session, state }, id, fields) {
+    const report = state.lost.find(l => l.id === id);
+    if (!report) return fail('Report not found');
+    if (report.status !== 'open') return fail('Staff already found a match, so this report can no longer be edited');
 
-    const item = s.items.find(i => i.id === claim.itemId);
-    claim.status = 'cancelled';
-    claim.decidedAt = Date.now();
-    if (item && item.status === 'pending') item.status = 'available';
-    if (item) notify(s, staffMailbox(item.building), `${me.name} cancelled their claim for "${item.name}".`);
+    const changes = {
+      item_name: fields.name,
+      category: fields.cat,
+      color: fields.color || null,
+      building: fields.building === 'UNSURE' ? null : fields.building,
+      lost_at: new Date(fields.date).toISOString(),
+      description: fields.desc,
+    };
+    const photoPath = await nextPhotoPath('report-photos', session.id, fields.photo, report.photoPath);
+    if (photoPath !== undefined) changes.photo_path = photoPath;
+
+    const { data, error } = await supabase.from('lost_reports').update(changes).eq('id', id).select('id');
+    if (error) throw error;
+    if (!data.length) return fail('Staff already found a match, so this report can no longer be edited');
+    return { ok: true };
+  },
+
+  async removeLostReport({ state }, id) {
+    const report = state.lost.find(l => l.id === id);
+    const { data, error } = await supabase.from('lost_reports').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!data.length) return fail('This report has a claim in progress, so it can\'t be removed');
+    await removePhoto('report-photos', report?.photoPath);
+    return { ok: true };
+  },
+
+  async submitClaim({ session }, itemId, proof, proofPhoto) {
+    const photoPath = proofPhoto ? await uploadPhoto('claim-photos', session.id, proofPhoto) : null;
+    try {
+      await call('submit_claim', { p_item_id: itemId, p_proof: proof, p_proof_photo_path: photoPath });
+    } catch (error) {
+      await removePhoto('claim-photos', photoPath);
+      throw error;
+    }
+    return { ok: true };
+  },
+
+  async cancelClaim(ctx, claimId) {
+    await call('cancel_claim', { p_claim_id: claimId });
+    return { ok: true };
+  },
+
+  async answerClaimQuestion(ctx, claimId, answer) {
+    await call('answer_claim_question', { p_claim_id: claimId, p_answer: answer });
     return { ok: true };
   },
 
   /* ----- staff ----- */
 
-  addFoundItem(s, fields) {
-    s.items.unshift({
-      id: newId(s),
-      name: fields.name,
-      cat: fields.cat,
-      color: fields.color,
-      loc: fields.loc,
-      desc: fields.desc,
-      // Staff-only details used to check a student's proof of ownership. Never show on student pages.
-      hidden: (fields.hidden || '').trim(),
-      photo: fields.photo || '',
-      // Posted under the building of the admin who recorded it.
-      building: s.session.building,
-      date: Date.now(),
-      status: 'available',
-    });
+  async addFoundItem({ session }, fields) {
+    if (!fields.name?.trim() || !fields.loc?.trim() || !fields.desc?.trim()) {
+      return fail('Name, place and description cannot be empty');
+    }
+    const photoPath = fields.photo ? await uploadPhoto('found-photos', session.building, fields.photo) : null;
+    const { data, error } = await supabase.from('found_items').insert({
+      item_name: fields.name.trim(),
+      category: fields.cat,
+      color: (fields.color || '').trim() || null,
+      location: fields.loc.trim(),
+      description: fields.desc.trim(),
+      photo_path: photoPath,
+    }).select('id').single();
+    if (error) {
+      await removePhoto('found-photos', photoPath);
+      throw error;
+    }
+
+    const hidden = (fields.hidden || '').trim();
+    if (hidden) {
+      const { error: secretError } = await supabase.from('found_item_secrets').insert({ found_item_id: data.id, hidden_details: hidden });
+      if (secretError) throw secretError;
+    }
+    return { ok: true };
   },
 
-  // Staff fix the details of an item already posted.
-  // `fields.photo`: undefined = keep the current photo, '' = remove it, a data URL = replace it.
-  updateFoundItem(s, itemId, fields) {
-    const item = ownItem(s, itemId);
-    if (!item) return { ok: false, error: 'You can only edit items from your own building' };
+  // fields.photo: undefined = keep the current photo, '' = remove it, a data URL = replace it.
+  async updateFoundItem({ session, state }, itemId, fields) {
+    const item = state.items.find(i => i.id === itemId && i.building === session.building);
+    if (!item) return fail('You can only edit items from your own building');
     if (!fields.name.trim() || !fields.loc.trim() || !fields.desc.trim()) {
-      return { ok: false, error: 'Name, place and description cannot be empty' };
+      return fail('Name, place and description cannot be empty');
     }
 
-    item.name = fields.name.trim();
-    item.cat = fields.cat;
-    item.color = (fields.color || '').trim();
-    item.loc = fields.loc.trim();
-    item.desc = fields.desc.trim();
-    item.hidden = (fields.hidden || '').trim();
-    if (fields.photo !== undefined) item.photo = fields.photo;
-
-    return { ok: true };
-  },
-
-  setItemStatus(s, itemId, status) {
-    const item = ownItem(s, itemId);
-    if (!item) return;
-    item.status = status;
-
-    if (status === 'returned') {
-      const claim = s.claims.find(c => c.itemId === itemId && c.status === 'approved');
-      if (claim) notify(s, claim.ownerId, `"${item.name}" has been recorded as returned to you.`);
-    }
-  },
-
-  // Staff tick the found items that match a student's report and notify the student.
-  notifyMatch(s, lostId, itemIds, message) {
-    const report = s.lost.find(l => l.id === lostId);
-    const picked = itemIds.map(id => ownItem(s, id)).filter(Boolean);
-
-    if (!report || !adminCanSee(report, s.session.building)) return { ok: false, error: 'Report not found' };
-    if (!picked.length) return { ok: false, error: 'Tick at least one found item that matches' };
-
-    // Keep matches other buildings' admins made ("Not sure" reports are shared); replace only ours.
-    const fromOtherBuildings = (report.matched || []).filter(id => {
-      const other = s.items.find(i => i.id === id);
-      return other && other.building !== s.session.building;
-    });
-    report.matched = [...fromOtherBuildings, ...picked.map(i => i.id)];
-    report.status = 'matched';
-    report.staffMsg = (message || '').trim();
-    report.notified = Date.now();
-
-    const names = picked.map(i => `"${i.name}" (${where(i)})`).join(', ');
-    notify(
-      s,
-      report.ownerId,
-      `Staff found a possible match for your lost "${report.name}": ${names}. You can claim it below.`
-        + (report.staffMsg ? ` Staff note: ${report.staffMsg}` : ''),
-    );
-    return { ok: true, studentName: report.ownerName };
-  },
-
-  // Staff ask the student for more details before deciding on a claim. The claim stays pending.
-  askClaimQuestion(s, claimId, question) {
-    const claim = s.claims.find(c => c.id === claimId);
-    const item = claim && ownItem(s, claim.itemId);
-    const text = (question || '').trim();
-    if (!claim || !item || claim.status !== 'pending') return { ok: false, error: 'This claim is no longer being reviewed' };
-    if (text.length < 5) return { ok: false, error: 'Type a question for the student' };
-
-    claim.questions = [...(claim.questions || []), { question: text, askedAt: Date.now(), answer: '', answeredAt: null }];
-    notify(s, claim.ownerId, `Staff have a question about your claim for "${item.name}": ${text} Answer it under your report below.`);
-    return { ok: true };
-  },
-
-  // The student answers the latest unanswered question on their own claim.
-  answerClaimQuestion(s, claimId, answer) {
-    const me = s.session;
-    const claim = s.claims.find(c => c.id === claimId && c.ownerId === me.id);
-    const text = (answer || '').trim();
-    const open = claim && (claim.questions || []).find(q => !q.answer);
-    if (!claim || claim.status !== 'pending' || !open) return { ok: false, error: 'There is no question to answer' };
-    if (text.length < 3) return { ok: false, error: 'Type your answer' };
-
-    open.answer = text;
-    open.answeredAt = Date.now();
-    const item = s.items.find(i => i.id === claim.itemId);
-    if (item) notify(s, staffMailbox(item.building), `${me.name} answered your question about their claim for "${item.name}".`);
-    return { ok: true };
-  },
-
-  // Staff hand an approved item to its owner. The building account is shared, so staff type their own name.
-  recordReturn(s, itemId, { releasedBy }) {
-    const item = ownItem(s, itemId);
-    if (!item || item.status !== 'approved') return { ok: false, error: 'Only approved items can be returned' };
-    if (!(releasedBy || '').trim()) return { ok: false, error: 'Enter your name' };
-
-    const claim = s.claims.find(c => c.itemId === itemId && c.status === 'approved');
-    item.status = 'returned';
-    item.returnRecord = {
-      date: Date.now(),
-      releasedBy: releasedBy.trim(),
-      receivedBy: claim ? claim.ownerName : '',
-      receivedById: claim ? claim.ownerId : '',
+    const changes = {
+      item_name: fields.name.trim(),
+      category: fields.cat,
+      color: (fields.color || '').trim() || null,
+      location: fields.loc.trim(),
+      description: fields.desc.trim(),
     };
-    if (claim) notify(s, claim.ownerId, `"${item.name}" has been recorded as returned to you.`);
+    const photoPath = await nextPhotoPath('found-photos', session.building, fields.photo, item.photoPath);
+    if (photoPath !== undefined) changes.photo_path = photoPath;
+
+    const { error } = await supabase.from('found_items').update(changes).eq('id', itemId);
+    if (error) throw error;
+
+    const hidden = (fields.hidden || '').trim();
+    const secret = hidden
+      ? supabase.from('found_item_secrets').upsert({ found_item_id: itemId, hidden_details: hidden })
+      : supabase.from('found_item_secrets').delete().eq('found_item_id', itemId);
+    const { error: secretError } = await secret;
+    if (secretError) throw secretError;
+    return { ok: true };
+  },
+
+  // Staff can only switch an item between Available and Unclaimed here.
+  // Claims and Returns handle the other statuses.
+  async setItemStatus(ctx, itemId, status) {
+    const { error } = await supabase.from('found_items').update({ status }).eq('id', itemId);
+    if (error) throw error;
+    return { ok: true };
+  },
+
+  async notifyMatch({ state }, lostId, itemIds, message) {
+    await call('notify_match', { p_report_id: lostId, p_item_ids: itemIds, p_message: message || null });
+    return { ok: true, studentName: state.lost.find(l => l.id === lostId)?.ownerName || 'The student' };
+  },
+
+  async askClaimQuestion(ctx, claimId, question) {
+    if ((question || '').trim().length < 5) return fail('Type a question for the student');
+    await call('ask_claim_question', { p_claim_id: claimId, p_question: question });
+    return { ok: true };
+  },
+
+  async recordReturn(ctx, itemId, { releasedBy, idChecked = true }) {
+    if (!(releasedBy || '').trim()) return fail('Enter your name');
+    await call('record_return', { p_item_id: itemId, p_released_by: releasedBy, p_id_checked: idChecked });
     return { ok: true };
   },
 
   // `reason` is optional and only used when rejecting; the student sees it.
-  decideClaim(s, claimId, approve, reason = '') {
-    const claim = s.claims.find(c => c.id === claimId);
-    const item = claim && ownItem(s, claim.itemId);
-    if (!claim || !item) return;
-
-    claim.status = approve ? 'approved' : 'rejected';
-    claim.decidedAt = Date.now();
-    if (!approve) claim.reason = reason.trim();
-
-    if (approve) {
-      item.status = 'approved';
-
-      // Any other pending claims for the same item are rejected automatically.
-      s.claims
-        .filter(c => c.itemId === item.id && c.status === 'pending')
-        .forEach(c => {
-          c.status = 'rejected';
-          c.decidedAt = Date.now();
-          c.reason = 'Another student proved ownership of this item.';
-          const reopened = reopenAfterRejection(s, c, item);
-          notify(s, c.ownerId, `Your claim for "${item.name}" was rejected. Reason: ${c.reason}` + (reopened ? BACK_ON_LIST : ''));
-        });
-
-      notify(s, claim.ownerId, `Your claim for "${item.name}" was approved. Please pick it up at ${pickupOffice(item.building)} and bring your school ID.`);
-    } else {
-      item.status = 'available';
-      const reopened = reopenAfterRejection(s, claim, item);
-      notify(s, claim.ownerId, `Your claim for "${item.name}" was rejected.`
-        + (claim.reason ? ` Reason: ${claim.reason}` : '')
-        + (reopened ? BACK_ON_LIST : ` Contact ${pickupOffice(item.building)} if you have more proof.`));
-    }
+  async decideClaim(ctx, claimId, approve, reason = '') {
+    await call('decide_claim', { p_claim_id: claimId, p_approve: approve, p_reason: reason || null });
+    return { ok: true };
   },
 };
+
+export { friendly };

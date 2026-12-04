@@ -54,34 +54,34 @@ export default function MyReports() {
   // This student's latest claim for an item (or undefined).
   const myClaimFor = itemId => claims.find(c => c.itemId === itemId);
 
-  function submitClaim(itemId, proof, proofPhoto) {
-    const result = act.submitClaim(itemId, proof, proofPhoto);
+  async function submitClaim(itemId, proof, proofPhoto) {
+    const result = await act.submitClaim(itemId, proof, proofPhoto);
     setClaiming(null);
     toast(result.ok ? 'Claim submitted. Staff will review it.' : result.error);
   }
 
-  function saveEdit(fields) {
-    const result = act.updateLostReport(editing.id, fields);
+  async function saveEdit(fields) {
+    const result = await act.updateLostReport(editing.id, fields);
     setEditing(null);
     toast(result.ok ? 'Report updated' : result.error);
   }
 
-  function answerQuestion(claimId, answer, done) {
-    const result = act.answerClaimQuestion(claimId, answer);
+  async function answerQuestion(claimId, answer, done) {
+    const result = await act.answerClaimQuestion(claimId, answer);
     if (result.ok) done();
     toast(result.ok ? 'Answer sent to staff' : result.error);
   }
 
-  function confirmCancel() {
-    const result = act.cancelClaim(cancelling.id);
+  async function confirmCancel() {
+    const result = await act.cancelClaim(cancelling.id);
     setCancelling(null);
     toast(result.ok ? 'Claim cancelled' : result.error);
   }
 
-  function confirmRemove() {
-    act.removeLostReport(removing.id);
+  async function confirmRemove() {
+    const result = await act.removeLostReport(removing.id);
     setRemoving(null);
-    toast('Report removed');
+    toast(result.ok ? 'Report removed' : result.error);
   }
 
   return (
@@ -184,7 +184,7 @@ export default function MyReports() {
                 </>
               ) : (
                 <>
-                  {(report.rejectedItems || []).length > 0 && (
+                  {((report.rejectedItems || []).length > 0 || report.reopened) && (
                     <div className="note">
                       The item staff matched earlier turned out not to be yours. Your report is back on the waiting list.
                     </div>
