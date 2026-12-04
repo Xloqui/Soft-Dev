@@ -6,8 +6,11 @@ import StatusPill from './StatusPill.jsx';
 
 // Staff view of one student's lost report, with every open found item as a checkbox.
 // Items are sorted by match score (see lib/matching.js), best match first.
-export default function RequestCard({ report, openItems, onNotify }) {
-  const ranked = rankMatches(report, openItems);
+export default function RequestCard({ report, openItems, onNotify, allItems = [] }) {
+  // Items this student already claimed and was rejected for are never suggested again.
+  const rejected = report.rejectedItems || [];
+  const ranked = rankMatches(report, openItems.filter(i => !rejected.includes(i.id)));
+  const rejectedNames = rejected.map(id => allItems.find(i => i.id === id)?.name).filter(Boolean);
   const bestId = ranked[0]?.suggested ? ranked[0].item.id : null;
 
   function handleSubmit(e) {
@@ -47,6 +50,12 @@ export default function RequestCard({ report, openItems, onNotify }) {
         <StatusPill status={isUnsure(report) ? 'pending' : 'available'}>{buildingLabel(report.building)}</StatusPill>
         {isUnsure(report) && <small className="sub">Shared with all building admins</small>}
       </div>
+      {rejectedNames.length > 0 && (
+        <div className="note">
+          ↩ Back on the list: the student&apos;s claim for <b>{rejectedNames.join(', ')}</b> was rejected, so keep looking.
+        </div>
+      )}
+      {report.photo && <img className="proof-photo" src={report.photo} alt={`Student's photo of ${report.name}`} />}
       <p>{report.desc}</p>
       <p>
         {report.cat} · {report.color || '—'} · {formatDate(report.date)}

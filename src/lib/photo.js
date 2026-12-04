@@ -29,3 +29,12 @@ export function readPhoto(file) {
     reader.readAsDataURL(file);
   });
 }
+
+// Reads a <PhotoPicker> from a submitted form.
+// Returns: a data URL (new photo), '' (remove the photo), or undefined (keep the current one).
+export async function readPhotoField(form) {
+  const data = new FormData(form);
+  const photo = await readPhoto(data.get('photo'));
+  if (photo) return photo;
+  return data.get('removePhoto') ? '' : undefined;
+}

@@ -15,6 +15,7 @@ export default function AdminLayout() {
     { to: '/admin/requests', label: 'Student requests', badge: unread },
     { to: '/admin/claims', label: 'Claims' },
     { to: '/admin/returns', label: 'Returns & unclaimed' },
+    { to: '/admin/account', label: 'Account' },
   ];
 
   return (

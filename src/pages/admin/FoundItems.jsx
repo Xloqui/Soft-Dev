@@ -30,6 +30,34 @@ export default function FoundItems() {
   });
   const filtering = Boolean(words.length || category || status);
 
+  // Returned items go to a collapsed section at the bottom, unless staff filter for them.
+  const showReturnedInline = status === 'returned';
+  const active = showReturnedInline ? shown : shown.filter(i => i.status !== 'returned');
+  const returnedItems = showReturnedInline ? [] : shown.filter(i => i.status === 'returned');
+
+  const grid = list => (
+    <div className="grid">
+      {list.map(item => (
+        <ItemCard key={item.id} item={item}>
+          <select
+            style={{ width: 'auto' }}
+            value={item.status}
+            onChange={e => act.setItemStatus(item.id, e.target.value)}
+            aria-label="Status"
+          >
+            {Object.entries(ITEM_STATUS).map(([value, label]) => (
+              // Returns are recorded on the Returns page, so who received it is saved.
+              <option key={value} value={value} disabled={value === 'returned' && item.status !== 'returned'}>
+                {value === 'returned' && item.status !== 'returned' ? `${label} (use Returns page)` : label}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn l" onClick={() => setEditing(item)}>Edit</button>
+        </ItemCard>
+      ))}
+    </div>
+  );
+
   function clearFilters() {
     setSearch('');
     setCategory('');
@@ -91,30 +119,18 @@ export default function FoundItems() {
         </p>
       )}
 
-      {shown.length ? (
-        <div className="grid">
-          {shown.map(item => (
-            <ItemCard key={item.id} item={item}>
-              <select
-                style={{ width: 'auto' }}
-                value={item.status}
-                onChange={e => act.setItemStatus(item.id, e.target.value)}
-                aria-label="Status"
-              >
-                {Object.entries(ITEM_STATUS).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-              <button type="button" className="btn l" onClick={() => setEditing(item)}>Edit</button>
-            </ItemCard>
-          ))}
-        </div>
-      ) : (
+      {active.length ? grid(active) : (
         <div className="empty">
           {myItems.length
-            ? 'No found items match your search. Try other words or clear the filters.'
+            ? (filtering ? 'No found items match your search. Try other words or clear the filters.' : 'No active found items right now.')
             : `No found items recorded for the ${buildingLabel(session.building)} yet. Add the first one.`}
         </div>
+      )}
+      {returnedItems.length > 0 && (
+        <details className="closed-requests">
+          <summary>Returned items ({returnedItems.length})</summary>
+          {grid(returnedItems)}
+        </details>
       )}
 
       <AddFoundItemDialog open={adding} onSubmit={addItem} onClose={() => setAdding(false)} />

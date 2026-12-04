@@ -122,6 +122,25 @@ function ownItem(s, itemId) {
   return item && item.building === s.session.building ? item : null;
 }
 
+// After a student's claim is rejected, the matched item clearly isn't theirs, so their real item is still lost.
+// Take the item off their report, remember it (so it isn't suggested again), and if nothing else is matched,
+// put the report back on the waiting list. Returns true when the report was reopened.
+function reopenAfterRejection(s, claim, item) {
+  const report = s.lost.find(l => l.ownerId === claim.ownerId && (l.matched || []).includes(item.id));
+  if (!report) return false;
+
+  report.matched = report.matched.filter(id => id !== item.id);
+  report.rejectedItems = [...new Set([...(report.rejectedItems || []), item.id])];
+  if (report.matched.length) return false;
+
+  report.status = 'open';
+  report.reopened = Date.now();
+  notifyAdmins(s, report, `${report.ownerName}'s request "${report.name}" is back to waiting for review: their claim for "${item.name}" was rejected.`);
+  return true;
+}
+
+const BACK_ON_LIST = ' Your report is back on the waiting list, and staff will keep looking for your item.';
+
 function where(item) {
   return `${item.loc}, ${buildingLabel(item.building)}`;
 }
@@ -138,7 +157,7 @@ export const actions = {
       return { ok: false, error: 'Wrong ID or password' };
     }
 
-    s.session = { id: account.id, role: account.role, name: account.name };
+    s.session = { id: account.id, role: account.role, name: account.name, photo: account.photo || '' };
     if (account.building) s.session.building = account.building;
     return { ok: true, building: account.building };
   },
@@ -183,6 +202,18 @@ export const actions = {
     return { ok: true };
   },
 
+  // The logged-in user sets or removes their profile photo ('' removes it).
+  // Staff see it when reviewing claims and handing over items, to check it's the right person.
+  updateProfilePhoto(s, photo) {
+    const me = s.session;
+    const account = s.accounts.find(a => a.id === me.id && a.role === me.role);
+    if (!account) return { ok: false, error: 'Account not found' };
+
+    account.photo = photo || '';
+    me.photo = account.photo;
+    return { ok: true };
+  },
+
   // The logged-in user changes their password (same rules as Register).
   changePassword(s, { current, pw, confirm }) {
     const me = s.session;
@@ -218,6 +249,7 @@ export const actions = {
       building: fields.building || 'UNSURE',
       date: fields.date,
       desc: fields.desc,
+      photo: fields.photo || '',
       status: 'open',
       matched: [],
       created: Date.now(),
@@ -242,6 +274,7 @@ export const actions = {
     report.building = fields.building || 'UNSURE';
     report.date = fields.date;
     report.desc = fields.desc;
+    if (fields.photo !== undefined) report.photo = fields.photo;
     report.edited = Date.now();
 
     notifyAdmins(s, report, `${report.ownerName} updated their request: lost "${report.name}" (${report.cat}, ${buildingLabel(report.building)}).`);
@@ -252,10 +285,15 @@ export const actions = {
     s.lost = s.lost.filter(l => !(l.id === id && l.ownerId === s.session.id));
   },
 
-  submitClaim(s, itemId, proof) {
+  submitClaim(s, itemId, proof, proofPhoto) {
     const me = s.session;
     const item = s.items.find(i => i.id === itemId);
     if (!item || item.status !== 'available') return { ok: false, error: 'This item can no longer be claimed' };
+
+    // A student whose claim for this item was rejected can't keep guessing.
+    if (s.claims.some(c => c.itemId === itemId && c.ownerId === me.id && c.status === 'rejected')) {
+      return { ok: false, error: `Your claim for this item was already rejected. Contact ${pickupOffice(item.building)} if you have more proof.` };
+    }
 
     s.claims.unshift({
       id: newId(s),
@@ -263,11 +301,26 @@ export const actions = {
       ownerId: me.id,
       ownerName: me.name,
       proof,
+      proofPhoto: proofPhoto || '',
       status: 'pending',
       date: Date.now(),
     });
     item.status = 'pending';
     notify(s, staffMailbox(item.building), `${me.name} submitted a claim for "${item.name}".`);
+    return { ok: true };
+  },
+
+  // A student withdraws their own claim while it's still being reviewed.
+  cancelClaim(s, claimId) {
+    const me = s.session;
+    const claim = s.claims.find(c => c.id === claimId && c.ownerId === me.id);
+    if (!claim || claim.status !== 'pending') return { ok: false, error: 'This claim can no longer be cancelled' };
+
+    const item = s.items.find(i => i.id === claim.itemId);
+    claim.status = 'cancelled';
+    claim.decidedAt = Date.now();
+    if (item && item.status === 'pending') item.status = 'available';
+    if (item) notify(s, staffMailbox(item.building), `${me.name} cancelled their claim for "${item.name}".`);
     return { ok: true };
   },
 
@@ -344,18 +397,68 @@ export const actions = {
     notify(
       s,
       report.ownerId,
-      `Staff found a possible match for your lost "${report.name}": ${names}. Open "My reports & notices" to claim it.`
+      `Staff found a possible match for your lost "${report.name}": ${names}. You can claim it below.`
         + (report.staffMsg ? ` Staff note: ${report.staffMsg}` : ''),
     );
     return { ok: true, studentName: report.ownerName };
   },
 
-  decideClaim(s, claimId, approve) {
+  // Staff ask the student for more details before deciding on a claim. The claim stays pending.
+  askClaimQuestion(s, claimId, question) {
+    const claim = s.claims.find(c => c.id === claimId);
+    const item = claim && ownItem(s, claim.itemId);
+    const text = (question || '').trim();
+    if (!claim || !item || claim.status !== 'pending') return { ok: false, error: 'This claim is no longer being reviewed' };
+    if (text.length < 5) return { ok: false, error: 'Type a question for the student' };
+
+    claim.questions = [...(claim.questions || []), { question: text, askedAt: Date.now(), answer: '', answeredAt: null }];
+    notify(s, claim.ownerId, `Staff have a question about your claim for "${item.name}": ${text} Answer it under your report below.`);
+    return { ok: true };
+  },
+
+  // The student answers the latest unanswered question on their own claim.
+  answerClaimQuestion(s, claimId, answer) {
+    const me = s.session;
+    const claim = s.claims.find(c => c.id === claimId && c.ownerId === me.id);
+    const text = (answer || '').trim();
+    const open = claim && (claim.questions || []).find(q => !q.answer);
+    if (!claim || claim.status !== 'pending' || !open) return { ok: false, error: 'There is no question to answer' };
+    if (text.length < 3) return { ok: false, error: 'Type your answer' };
+
+    open.answer = text;
+    open.answeredAt = Date.now();
+    const item = s.items.find(i => i.id === claim.itemId);
+    if (item) notify(s, staffMailbox(item.building), `${me.name} answered your question about their claim for "${item.name}".`);
+    return { ok: true };
+  },
+
+  // Staff hand an approved item to its owner. The building account is shared, so staff type their own name.
+  recordReturn(s, itemId, { releasedBy }) {
+    const item = ownItem(s, itemId);
+    if (!item || item.status !== 'approved') return { ok: false, error: 'Only approved items can be returned' };
+    if (!(releasedBy || '').trim()) return { ok: false, error: 'Enter your name' };
+
+    const claim = s.claims.find(c => c.itemId === itemId && c.status === 'approved');
+    item.status = 'returned';
+    item.returnRecord = {
+      date: Date.now(),
+      releasedBy: releasedBy.trim(),
+      receivedBy: claim ? claim.ownerName : '',
+      receivedById: claim ? claim.ownerId : '',
+    };
+    if (claim) notify(s, claim.ownerId, `"${item.name}" has been recorded as returned to you.`);
+    return { ok: true };
+  },
+
+  // `reason` is optional and only used when rejecting; the student sees it.
+  decideClaim(s, claimId, approve, reason = '') {
     const claim = s.claims.find(c => c.id === claimId);
     const item = claim && ownItem(s, claim.itemId);
     if (!claim || !item) return;
 
     claim.status = approve ? 'approved' : 'rejected';
+    claim.decidedAt = Date.now();
+    if (!approve) claim.reason = reason.trim();
 
     if (approve) {
       item.status = 'approved';
@@ -365,13 +468,19 @@ export const actions = {
         .filter(c => c.itemId === item.id && c.status === 'pending')
         .forEach(c => {
           c.status = 'rejected';
-          notify(s, c.ownerId, `Your claim for "${item.name}" was rejected.`);
+          c.decidedAt = Date.now();
+          c.reason = 'Another student proved ownership of this item.';
+          const reopened = reopenAfterRejection(s, c, item);
+          notify(s, c.ownerId, `Your claim for "${item.name}" was rejected. Reason: ${c.reason}` + (reopened ? BACK_ON_LIST : ''));
         });
 
       notify(s, claim.ownerId, `Your claim for "${item.name}" was approved. Please pick it up at ${pickupOffice(item.building)} and bring your school ID.`);
     } else {
       item.status = 'available';
-      notify(s, claim.ownerId, `Your claim for "${item.name}" was rejected. Contact ${pickupOffice(item.building)} if you have more proof.`);
+      const reopened = reopenAfterRejection(s, claim, item);
+      notify(s, claim.ownerId, `Your claim for "${item.name}" was rejected.`
+        + (claim.reason ? ` Reason: ${claim.reason}` : '')
+        + (reopened ? BACK_ON_LIST : ` Contact ${pickupOffice(item.building)} if you have more proof.`));
     }
   },
 };

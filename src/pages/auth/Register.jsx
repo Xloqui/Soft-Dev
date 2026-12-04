@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router';
 import Brand from '../../components/Brand.jsx';
+import PasswordInput from '../../components/PasswordInput.jsx';
 import { WILD } from '../../data/constants.js';
 import { useStore } from '../../data/storeContext.js';
 import { toast } from '../../lib/toast.js';
@@ -41,10 +42,10 @@ export default function Register() {
           <input id="reg-name" name="name" required autoComplete="name" />
 
           <label htmlFor="reg-pw">Password</label>
-          <input id="reg-pw" type="password" name="pw" required autoComplete="new-password" />
+          <PasswordInput id="reg-pw" name="pw" required autoComplete="new-password" />
 
           <label htmlFor="reg-confirm">Confirm password</label>
-          <input id="reg-confirm" type="password" name="confirm" required autoComplete="new-password" />
+          <PasswordInput id="reg-confirm" name="confirm" required autoComplete="new-password" />
 
           <div className="row">
             <button className="btn g">Register</button>

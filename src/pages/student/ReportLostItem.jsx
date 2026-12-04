@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
+import PhotoPicker from '../../components/PhotoPicker.jsx';
 import EditLostReportDialog from '../../components/EditLostReportDialog.jsx';
 import LostReportCard from '../../components/LostReportCard.jsx';
 import { CATEGORIES, REPORT_BUILDINGS } from '../../data/constants.js';
 import { useStore } from '../../data/storeContext.js';
 import { readReportForm, toLocalInput } from '../../lib/lostReport.js';
+import { readPhotoField } from '../../lib/photo.js';
 import { reportStage } from '../../lib/reportStage.js';
 import { toast } from '../../lib/toast.js';
 
@@ -18,7 +20,7 @@ export default function ReportLostItem() {
 
   const myReports = state.lost.filter(l => l.ownerId === session.id);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const form = e.target;
     const { fields, error } = readReportForm(form);
@@ -28,7 +30,7 @@ export default function ReportLostItem() {
       return;
     }
 
-    act.addLostReport(fields);
+    act.addLostReport({ ...fields, photo: (await readPhotoField(form)) || '' });
     form.reset();
     setMaxDate(toLocalInput(new Date()));
     toast('Report submitted. Staff will check the found items.');
@@ -91,6 +93,12 @@ export default function ReportLostItem() {
             required
             maxLength={400}
             placeholder="Brand, marks, contents, and the exact spot if you know it (e.g. room 301, library 2nd floor)"
+          />
+        </div>
+        <div style={{ gridColumn: '1 / -1' }}>
+          <PhotoPicker
+            id="lost-photo"
+            hint="Optional: a photo of the item (or one like it). Only the staff checking your report can see it."
           />
         </div>
         <div className="row" style={{ gridColumn: '1 / -1' }}>

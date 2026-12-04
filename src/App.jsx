@@ -5,6 +5,7 @@ import { useStore } from './data/storeContext.js';
 import AdminLayout from './layouts/AdminLayout.jsx';
 import StudentLayout from './layouts/StudentLayout.jsx';
 import { homeFor } from './lib/routes.js';
+import Account from './pages/admin/Account.jsx';
 import Claims from './pages/admin/Claims.jsx';
 import FoundItems from './pages/admin/FoundItems.jsx';
 import Returns from './pages/admin/Returns.jsx';
@@ -50,6 +51,7 @@ export default function App() {
             <Route path="requests" element={<StudentRequests />} />
             <Route path="claims" element={<Claims />} />
             <Route path="returns" element={<Returns />} />
+            <Route path="account" element={<Account />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
