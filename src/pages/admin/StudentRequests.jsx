@@ -29,8 +29,8 @@ export default function StudentRequests() {
   const notified = visible.filter(l => l.status !== 'open' && !isClosed(l));
   const closed = visible.filter(l => l.status !== 'open' && isClosed(l));
 
-  function notifyStudent(reportId, itemIds, message) {
-    const result = act.notifyMatch(reportId, itemIds, message);
+  async function notifyStudent(reportId, itemIds, message) {
+    const result = await act.notifyMatch(reportId, itemIds, message);
     toast(result.ok ? `${result.studentName} has been notified` : result.error);
   }
 
@@ -69,7 +69,7 @@ export default function StudentRequests() {
           <summary>Closed – item returned to the student ({closed.length})</summary>
           {closed.map(report => (
             <p key={report.id}>
-              <b>{report.name}</b> – {report.ownerName} ({report.ownerId})
+              <b>{report.name}</b> – {report.ownerName} ({report.ownerStudentId})
             </p>
           ))}
         </details>

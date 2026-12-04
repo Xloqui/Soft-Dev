@@ -6,10 +6,10 @@ import PasswordInput from './PasswordInput.jsx';
 export default function ChangePasswordForm() {
   const { act } = useStore();
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const form = e.target;
-    const result = act.changePassword(Object.fromEntries(new FormData(form)));
+    const result = await act.changePassword(Object.fromEntries(new FormData(form)));
 
     if (!result.ok) {
       toast(result.error);

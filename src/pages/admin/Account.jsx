@@ -16,7 +16,7 @@ export default function Account() {
         <Avatar name={session.name} />
         <div>
           <h3>{session.name}</h3>
-          <p>Username: <b className="nowrap">{session.id}</b></p>
+          <p>Username: <b className="nowrap">{session.username}</b></p>
           <p>Handles: {buildingLabel(session.building)}</p>
           <p>Pickup office: {pickupOffice(session.building)}</p>
         </div>

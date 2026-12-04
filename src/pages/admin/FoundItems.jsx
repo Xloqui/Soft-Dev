@@ -6,6 +6,9 @@ import { useStore } from '../../data/storeContext.js';
 import { adminCanSee, buildingLabel } from '../../lib/buildings.js';
 import { toast } from '../../lib/toast.js';
 
+// Statuses staff can switch between from this page.
+const SWITCHABLE = ['available', 'unclaimed'];
+
 // STAFF ONLY: the found items of the logged-in admin's building, with search, filters, add and edit.
 export default function FoundItems() {
   const { state, session, act } = useStore();
@@ -42,13 +45,16 @@ export default function FoundItems() {
           <select
             style={{ width: 'auto' }}
             value={item.status}
-            onChange={e => act.setItemStatus(item.id, e.target.value)}
+            onChange={e => changeStatus(item.id, e.target.value)}
+            disabled={!SWITCHABLE.includes(item.status)}
+            title={SWITCHABLE.includes(item.status) ? '' : 'Changes through the Claims and Returns pages'}
             aria-label="Status"
           >
             {Object.entries(ITEM_STATUS).map(([value, label]) => (
-              // Returns are recorded on the Returns page, so who received it is saved.
-              <option key={value} value={value} disabled={value === 'returned' && item.status !== 'returned'}>
-                {value === 'returned' && item.status !== 'returned' ? `${label} (use Returns page)` : label}
+              // Staff switch between Available and Unclaimed here. Claims and Returns set the rest,
+              // so the database keeps a record of who claimed and who received the item.
+              <option key={value} value={value} disabled={!SWITCHABLE.includes(value) && value !== item.status}>
+                {label}
               </option>
             ))}
           </select>
@@ -64,14 +70,23 @@ export default function FoundItems() {
     setStatus('');
   }
 
-  function addItem(fields) {
-    act.addFoundItem(fields);
+  async function changeStatus(itemId, value) {
+    const result = await act.setItemStatus(itemId, value);
+    if (!result.ok) toast(result.error);
+  }
+
+  async function addItem(fields) {
+    const result = await act.addFoundItem(fields);
+    if (!result.ok) {
+      toast(result.error);
+      return;
+    }
     setAdding(false);
     toast('Found item posted');
   }
 
-  function saveItem(fields) {
-    const result = act.updateFoundItem(editing.id, fields);
+  async function saveItem(fields) {
+    const result = await act.updateFoundItem(editing.id, fields);
     setEditing(null);
     toast(result.ok ? 'Changes saved' : result.error);
   }

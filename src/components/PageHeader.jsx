@@ -9,8 +9,8 @@ export default function PageHeader() {
   const { session, act } = useStore();
   const navigate = useNavigate();
 
-  function logout() {
-    act.logout();
+  async function logout() {
+    await act.logout();
     navigate('/login');
     toast('Logged out');
   }

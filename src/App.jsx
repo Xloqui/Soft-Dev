@@ -20,8 +20,27 @@ import ReportLostItem from './pages/student/ReportLostItem.jsx';
 
 // Which URL shows which page.
 export default function App() {
-  const { session } = useStore();
+  const { session, ready, configured } = useStore();
   const home = session ? homeFor(session.role) : '/login';
+
+  if (!configured || !ready) {
+    return (
+      <div className="book">
+        <div className="binder" aria-hidden="true" />
+        <main className="paper">
+          {configured
+            ? <p className="sub">Loading…</p>
+            : (
+              <div className="empty">
+                The app isn&apos;t connected to the database yet. Create a <b>.env.local</b> file with
+                VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (see docs/SUPABASE_SETUP.md, step 7),
+                then restart <b>npm run dev</b>.
+              </div>
+            )}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="book">

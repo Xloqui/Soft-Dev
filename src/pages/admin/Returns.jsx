@@ -16,11 +16,16 @@ export default function Returns() {
     const claim = item && state.claims.find(c => c.itemId === item.id && c.status === 'approved');
     if (!claim) return null;
     const account = state.accounts.find(a => a.id === claim.ownerId && a.role === 'student');
-    return { name: claim.ownerName, id: claim.ownerId, photo: account?.photo || '' };
+    return { name: claim.ownerName, id: claim.ownerStudentId, photo: account?.photo || '' };
   }
 
-  function saveReturn(releasedBy) {
-    const result = act.recordReturn(returning.id, { releasedBy });
+  async function relist(item) {
+    const result = await act.setItemStatus(item.id, 'available');
+    toast(result.ok ? `"${item.name}" is available again` : result.error);
+  }
+
+  async function saveReturn(releasedBy) {
+    const result = await act.recordReturn(returning.id, { releasedBy, idChecked: true });
     setReturning(null);
     toast(result.ok ? 'Return recorded. The student has been notified.' : result.error);
   }
@@ -61,7 +66,7 @@ export default function Returns() {
         </div>
       ))}
       {section('Unclaimed', withStatus('unclaimed'), item => (
-        <button type="button" className="btn l" onClick={() => act.setItemStatus(item.id, 'available')}>
+        <button type="button" className="btn l" onClick={() => relist(item)}>
           Re-list
         </button>
       ))}

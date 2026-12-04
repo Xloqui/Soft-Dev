@@ -19,9 +19,9 @@ export default function Profile() {
     .filter(c => ['pending', 'approved'].includes(claimStatus(c, state.claims, state.items.find(i => i.id === c.itemId))))
     .length;
 
-  function saveName(e) {
+  async function saveName(e) {
     e.preventDefault();
-    const result = act.updateProfileName(new FormData(e.target).get('name'));
+    const result = await act.updateProfileName(new FormData(e.target).get('name'));
     toast(result.ok ? 'Name updated' : result.error);
   }
 
@@ -32,13 +32,13 @@ export default function Profile() {
       toast('That file is not a photo we can use');
       return;
     }
-    act.updateProfilePhoto(photo);
-    toast('Profile photo updated');
+    const result = await act.updateProfilePhoto(photo);
+    toast(result.ok ? 'Profile photo updated' : result.error);
   }
 
-  function removePhoto() {
-    act.updateProfilePhoto('');
-    toast('Profile photo removed');
+  async function removePhoto() {
+    const result = await act.updateProfilePhoto('');
+    toast(result.ok ? 'Profile photo removed' : result.error);
   }
 
   return (
@@ -50,7 +50,8 @@ export default function Profile() {
         <Avatar name={session.name} photo={session.photo} />
         <div>
           <h3>{session.name}</h3>
-          <p>Student ID: <b className="nowrap">{session.id}</b></p>
+          <p>Student ID: <b className="nowrap">{session.studentId}</b></p>
+          <p>Email: <span className="nowrap">{session.email}</span></p>
           <p>Account type: Student</p>
           <div className="row" style={{ marginTop: 6 }}>
             <label className="btn l file-btn">
