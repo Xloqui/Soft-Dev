@@ -26,7 +26,7 @@ export default function Profile() {
   }
 
   async function changePhoto(e) {
-    const photo = await readPhoto(e.target.files[0]);
+    const photo = await readPhoto(e.target.files[0], 480);   // profile photos stay small
     e.target.value = '';
     if (!photo) {
       toast('That file is not a photo we can use');

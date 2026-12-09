@@ -53,7 +53,7 @@ Each building has its own admin account. Admins post the items found in their bu
 `.env.local` is ignored by Git. Never commit it. The database setup is in [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 
 **Test logins**
-- Staff: click **Admin / Staff** and use your building's username (`gle`, `nge`, `acad`, or `citu`). Passwords are shared privately within the team, never in this repo.
+- Staff: open **/staff-login** (e.g. http://localhost:5173/staff-login) and use your building's username (`gle`, `nge`, `acad`, or `citu`). Passwords are shared privately within the team, never in this repo.
 - Student: click **Create one**, sign up with a **@cit.edu** email, click the link in the verification email, then log in with that email
 
 Everyone shares the same online database, so the data you add is seen by the whole team.

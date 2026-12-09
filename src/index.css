@@ -528,46 +528,6 @@ small {
   font-size: 14px;
 }
 
-/* Student / Building staff switch */
-.switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-bottom: 8px;
-  padding: 4px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-
-.switch button {
-  position: relative;
-  min-height: 40px;
-  padding: 8px;
-  background: none;
-  border: 0;
-  border-radius: 9px;
-  color: var(--muted);
-  font: 700 15px var(--body);
-  cursor: pointer;
-  transition: color .2s;
-}
-
-.switch button > span:not(.switch-highlight) {
-  position: relative;
-}
-
-.switch button[aria-pressed="true"] {
-  color: #fff;
-}
-
-.switch-highlight {
-  position: absolute;
-  inset: 0;
-  background: var(--maroon);
-  border-radius: 9px;
-}
-
 /* 6. FORMS AND BUTTONS ------------------------------------------------------ */
 label {
   display: block;
@@ -734,6 +694,18 @@ a.btn {
   align-items: center;
   gap: 10px;
   margin-bottom: 18px;
+}
+
+/* A label with a link on the right ("Forgot password?") */
+.label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label-row a {
+  font-size: 14px;
 }
 
 /* Show / hide password */
@@ -1209,6 +1181,118 @@ img.avatar {
 .photo-row figcaption {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Photos you can click to see full size */
+.zoom-btn {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+
+.zoom-btn img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .3s var(--ease);
+}
+
+.zoom-btn:hover img {
+  transform: scale(1.04);
+}
+
+.zoom-hint {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: rgba(30, 6, 10, .65);
+  border-radius: 8px;
+  color: #fff;
+}
+
+.ph .zoom-btn {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.zoom-btn.proof-photo {
+  width: 220px;
+  height: 165px;
+  margin: 6px 0;
+}
+
+.zoom-btn.thumb {
+  width: 52px;
+  height: 52px;
+}
+
+.zoom-btn.thumb .zoom-hint,
+.zoom-btn.avatar-zoom .zoom-hint {
+  display: none;
+}
+
+.zoom-btn.avatar-zoom {
+  flex: none;
+  border-radius: 50%;
+}
+
+/* The full-size photo viewer */
+dialog.viewer {
+  width: auto;
+  max-width: min(92vw, 1100px);
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+}
+
+dialog.viewer::backdrop {
+  background: rgba(15, 3, 5, .86);
+}
+
+.viewer img {
+  display: block;
+  max-width: 100%;
+  max-height: 80vh;
+  margin: 0 auto;
+  border-radius: 12px;
+}
+
+.viewer-close {
+  position: fixed;
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, .14);
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+
+.viewer-close:hover {
+  background: rgba(255, 255, 255, .26);
+}
+
+.viewer-caption {
+  margin: 12px 0 0;
+  color: #f3dfe2;
+  font-size: 14px;
+  text-align: center;
 }
 
 /* "Add photo" button that opens the file picker */

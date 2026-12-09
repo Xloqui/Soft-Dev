@@ -17,8 +17,9 @@ export default function AppShell({ links }) {
   const who = session.role === 'student' ? 'Student' : `Staff, ${buildingLabel(session.building)}`;
 
   async function logout() {
+    const loginPage = session.role === 'admin' ? '/staff-login' : '/login';
     await act.logout();
-    navigate('/login');
+    navigate(loginPage);
     toast('Logged out');
   }
 

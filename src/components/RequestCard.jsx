@@ -3,6 +3,7 @@ import { formatDate } from '../lib/helpers.js';
 import { rankMatches } from '../lib/matching.js';
 import { CategoryIcon } from './Icon.jsx';
 import StatusPill from './StatusPill.jsx';
+import ZoomPhoto from './ZoomPhoto.jsx';
 
 // Staff view of one student's lost report, with every open found item as a checkbox.
 // Items are sorted by match score (see lib/matching.js), best match first.
@@ -55,7 +56,7 @@ export default function RequestCard({ report, openItems, onNotify, allItems = []
           Back on the list: the student&apos;s claim for <b>{rejectedNames.join(', ')}</b> was rejected, so keep looking.
         </div>
       )}
-      {report.photo && <img className="proof-photo" src={report.photo} alt={`Student's photo of ${report.name}`} />}
+      <ZoomPhoto className="proof-photo" src={report.photo} alt={`Student's photo of ${report.name}`} />
       <p>{report.desc}</p>
       <p>
         {report.cat} · {report.color || '—'} · {formatDate(report.date)}

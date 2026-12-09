@@ -1,6 +1,12 @@
 // Images live in public/assets/, so they are referenced from the site root.
 export const SEAL = '/assets/cit-seal.png';
 
+// Words under the tags on the staff log in pages (the student pages use AuthLayout's defaults).
+export const STAFF_HERO = {
+  heading: 'Lost and found office',
+  text: 'For staff at the GLE, NGE and ACAD buildings and the CIT-U main office. Log in with your building’s account.',
+};
+
 // Each building has its own admin account. Admins post the items found in their building,
 // and students pick up approved items at that building's office.
 // CAMPUS = anywhere outside the three buildings; handled by the CIT-U admin.

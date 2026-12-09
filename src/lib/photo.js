@@ -1,6 +1,6 @@
-// Shrinks an uploaded photo to a small JPEG data URL (max 360px wide).
-// Resolves to '' when there is no usable photo.
-export function readPhoto(file) {
+// Shrinks an uploaded photo to a JPEG data URL whose longest side is at most `maxSide` px
+// (big enough for staff to zoom in and check details). Resolves to '' when there is no usable photo.
+export function readPhoto(file, maxSide = 1280) {
   return new Promise(resolve => {
     if (!(file && file.size)) {
       resolve('');
@@ -13,12 +13,12 @@ export function readPhoto(file) {
       const img = new Image();
 
       img.onload = () => {
-        const scale = Math.min(1, 360 / img.width);
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
         const canvas = document.createElement('canvas');
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.7));
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
       };
 
       img.onerror = () => resolve('');

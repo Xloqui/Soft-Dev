@@ -72,7 +72,9 @@ Now a student must click the link in their email before they can log in.
    Later also add your Vercel address, e.g. `https://your-app.vercel.app/**`.
 4. **Save**.
 
-This is where the "verify your email" link sends students.
+This is where the "verify your email" and "reset your password" links send people.
+The reset link opens `/reset-password`, so the Vercel address **must** be in Redirect URLs
+(with `/**` at the end) or password reset won't work on the live site.
 
 ## Step 5: Create the 4 admin accounts
 

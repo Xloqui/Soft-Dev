@@ -25,6 +25,9 @@ const PATHS = {
   handover: 'M3 15h4l5 3 8-5-1-2-6 3M3 15v5h4m0-5h5l2-2-3-2H7',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3 2-1-1-3-2 .5-1.5-1.5.5-2-3-1-1 2h-2L10 3 7 4l.5 2L6 7.5 4 7 3 10l2 1v2l-2 1 1 3 2-.5L7.5 18 7 20l3 1 1-2h2l1 2 3-1-.5-2 1.5-1.5 2 .5 1-3-2-1v-2Z',
   undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  close: 'M6 6l12 12M18 6 6 18',
+  mail: 'M3 5h18v14H3V5Zm0 0 9 7 9-7',
 };
 
 export default function Icon({ name, size = 20, label, className = '' }) {

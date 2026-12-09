@@ -4,6 +4,7 @@ import { sharedWords } from '../lib/matching.js';
 import Avatar from './Avatar.jsx';
 import Highlight from './Highlight.jsx';
 import Icon, { CategoryIcon } from './Icon.jsx';
+import ZoomPhoto from './ZoomPhoto.jsx';
 
 // STAFF ONLY: one pending claim, with the student's proof next to the item's hidden details.
 // Words found in both are highlighted to help staff decide.
@@ -19,7 +20,7 @@ export default function ClaimReviewCard({ claim, item, report, studentPhoto, onA
   return (
     <div className="card claim-review">
       <div className="report-head">
-        <Avatar name={claim.ownerName} photo={studentPhoto} size={44} />
+        <Avatar name={claim.ownerName} photo={studentPhoto} size={44} zoom />
         <h3>{claim.ownerName} is claiming {item?.name}</h3>
       </div>
       <p>
@@ -39,13 +40,13 @@ export default function ClaimReviewCard({ claim, item, report, studentPhoto, onA
         <div className="row photo-row">
           {claim.proofPhoto && (
             <figure>
-              <img className="proof-photo" src={claim.proofPhoto} alt="Student's photo proof" />
+              <ZoomPhoto className="proof-photo" src={claim.proofPhoto} alt="Student's photo proof" />
               <figcaption>Photo proof from the student</figcaption>
             </figure>
           )}
           {report?.photo && (
             <figure>
-              <img className="proof-photo" src={report.photo} alt="Photo from the student's lost report" />
+              <ZoomPhoto className="proof-photo" src={report.photo} alt="Photo from the student's lost report" />
               <figcaption>Photo from their lost report</figcaption>
             </figure>
           )}

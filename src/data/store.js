@@ -19,7 +19,7 @@ const ADMIN_USERNAME = { GLE: 'gle', NGE: 'nge', ACAD: 'acad', CAMPUS: 'citu' };
 
 /* ---------- photos (private Storage buckets) ---------- */
 
-// Turns a photo from readPhoto() (a small JPEG data URL) into bytes for upload.
+// Turns a photo from readPhoto() (a JPEG data URL) into bytes for upload.
 function dataUrlToBytes(dataUrl) {
   const base64 = dataUrl.split(',')[1];
   const binary = atob(base64);
@@ -240,7 +240,9 @@ export const actions = {
     const { data: profile } = await supabase.from('profiles').select('role, building').eq('id', data.user.id).maybeSingle();
     if (!profile || profile.role !== role) {
       await supabase.auth.signOut();
-      return fail(role === 'admin' ? 'That is not a staff account' : 'This is a staff account. Use the Admin / Staff tab.');
+      return fail(role === 'admin'
+        ? 'That is a student account. Use the student log in page.'
+        : 'This is a staff account. Use the staff log in page (/staff-login).');
     }
 
     let waiting = 0;
@@ -293,6 +295,43 @@ export const actions = {
       options: { emailRedirectTo: `${window.location.origin}/login` },
     });
     return error ? fail(friendly(error)) : { ok: true, skipReload: true };
+  },
+
+  // Emails a "reset your password" link. Students type their school email; staff type their
+  // building username, and the link goes to the email that manages the staff accounts.
+  async requestPasswordReset(ctx, { role, id }) {
+    let email = (id || '').trim().toLowerCase();
+    if (!email) return fail(role === 'admin' ? 'Enter your staff username' : 'Enter your school email');
+
+    if (role === 'admin') {
+      const { data } = await supabase.rpc('admin_email_for', { p_username: email });
+      if (!data) return fail('No staff account has that username');
+      email = data;
+    }
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (error) {
+      if (/rate limit|security purposes/i.test(error.message)) {
+        return fail('A reset email was sent just now. Wait a minute, then try again.');
+      }
+      return fail(friendly(error));
+    }
+    return { ok: true, skipReload: true };
+  },
+
+  // Saves a new password after the user opened the reset link (the link logged them in).
+  async setNewPassword(ctx, { pw, confirm }) {
+    if ((pw || '').length < 6) return fail('Password must be at least 6 characters');
+    if (pw !== confirm) return fail('Passwords do not match');
+
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) {
+      if (error.code === 'same_password') return fail('Choose a password different from your old one');
+      return fail(friendly(error));
+    }
+    return { ok: true, skipReload: true };
   },
 
   async logout() {
