@@ -1,5 +1,7 @@
+import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import AddFoundItemDialog from '../../components/AddFoundItemDialog.jsx';
+import Icon from '../../components/Icon.jsx';
 import ItemCard from '../../components/ItemCard.jsx';
 import { CATEGORIES, ITEM_STATUS } from '../../data/constants.js';
 import { useStore } from '../../data/storeContext.js';
@@ -40,7 +42,8 @@ export default function FoundItems() {
 
   const grid = list => (
     <div className="grid">
-      {list.map(item => (
+      <AnimatePresence initial={false} mode="popLayout">
+        {list.map(item => (
         <ItemCard key={item.id} item={item}>
           <select
             style={{ width: 'auto' }}
@@ -60,7 +63,8 @@ export default function FoundItems() {
           </select>
           <button type="button" className="btn l" onClick={() => setEditing(item)}>Edit</button>
         </ItemCard>
-      ))}
+        ))}
+      </AnimatePresence>
     </div>
   );
 
@@ -94,7 +98,6 @@ export default function FoundItems() {
   return (
     <>
       <h2>Found items · {buildingLabel(session.building)}</h2>
-      <span className="brush" />
 
       <div className="stats">
         <div className="stat"><b>{count('available')}</b>Available</div>
@@ -104,7 +107,7 @@ export default function FoundItems() {
       </div>
 
       <div className="row" style={{ margin: '0 0 14px' }}>
-        <button type="button" className="btn g" onClick={() => setAdding(true)}>+ Add found item</button>
+        <button type="button" className="btn g" onClick={() => setAdding(true)}><Icon name="plus" size={18} /> Add found item</button>
       </div>
 
       <div className="filters">

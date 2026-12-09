@@ -1,6 +1,5 @@
 // Images live in public/assets/, so they are referenced from the site root.
 export const SEAL = '/assets/cit-seal.png';
-export const WILD = '/assets/wildcats.jpg';
 
 // Each building has its own admin account. Admins post the items found in their building,
 // and students pick up approved items at that building's office.
@@ -32,17 +31,6 @@ export const CATEGORIES = [
   'Water Bottles',
   'Other',
 ];
-
-export const CATEGORY_ICON = {
-  'Bags': '🎒',
-  'Electronics': '🎧',
-  'IDs & Cards': '🪪',
-  'Keys': '🔑',
-  'Clothing': '🧥',
-  'Books & Notes': '📚',
-  'Water Bottles': '🥤',
-  'Other': '📦',
-};
 
 // Found item statuses and their labels.
 export const ITEM_STATUS = {

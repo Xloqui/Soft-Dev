@@ -1,9 +1,9 @@
-import { CATEGORY_ICON } from '../data/constants.js';
 import { formatDate } from '../lib/helpers.js';
 import { buildingLabel } from '../lib/buildings.js';
 import { sharedWords } from '../lib/matching.js';
 import Avatar from './Avatar.jsx';
 import Highlight from './Highlight.jsx';
+import Icon, { CategoryIcon } from './Icon.jsx';
 
 // STAFF ONLY: one pending claim, with the student's proof next to the item's hidden details.
 // Words found in both are highlighted to help staff decide.
@@ -20,12 +20,12 @@ export default function ClaimReviewCard({ claim, item, report, studentPhoto, onA
     <div className="card claim-review">
       <div className="report-head">
         <Avatar name={claim.ownerName} photo={studentPhoto} size={44} />
-        <h3>{claim.ownerName} → {item?.name}</h3>
+        <h3>{claim.ownerName} is claiming {item?.name}</h3>
       </div>
       <p>
         Student ID {claim.ownerStudentId} · claimed {formatDate(claim.date)}
         <br />
-        {CATEGORY_ICON[item?.cat]} {item?.cat} · {item?.color || '—'} · found at {item?.loc} · {formatDate(item?.date)}
+        <CategoryIcon cat={item?.cat} size={16} /> {item?.cat} · {item?.color || '—'} · found at {item?.loc} · {formatDate(item?.date)}
       </p>
 
       {report && (
@@ -58,7 +58,7 @@ export default function ClaimReviewCard({ claim, item, report, studentPhoto, onA
           <p><Highlight text={claim.proof} words={[...inHidden, ...inDescription]} /></p>
         </div>
         <div className="note secret">
-          <b>🔒 Hidden details (staff only)</b>
+          <b><Icon name="lock" size={15} /> Hidden details (staff only)</b>
           <p>
             {hidden
               ? <Highlight text={hidden} words={inHidden} />
@@ -83,9 +83,9 @@ export default function ClaimReviewCard({ claim, item, report, studentPhoto, onA
 
       <p className="verdict">
         {inHidden.length
-          ? <>✅ Proof matches hidden details: <b>{inHidden.join(', ')}</b></>
+          ? <><Icon name="check" size={16} className="ok" /> Proof matches hidden details: <b>{inHidden.join(', ')}</b></>
           : hidden
-            ? <>⚠️ No words in common with the hidden details. Use &quot;Ask for more details&quot; before approving.</>
+            ? <><Icon name="alert" size={16} className="warn" /> No words in common with the hidden details. Use &quot;Ask for more details&quot; before approving.</>
             : null}
         {inDescription.length > 0 && (
           <><br />Also mentions details from the description: {inDescription.join(', ')}</>

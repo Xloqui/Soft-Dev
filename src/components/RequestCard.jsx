@@ -1,7 +1,7 @@
-import { CATEGORY_ICON } from '../data/constants.js';
 import { buildingLabel, isUnsure } from '../lib/buildings.js';
 import { formatDate } from '../lib/helpers.js';
 import { rankMatches } from '../lib/matching.js';
+import { CategoryIcon } from './Icon.jsx';
 import StatusPill from './StatusPill.jsx';
 
 // Staff view of one student's lost report, with every open found item as a checkbox.
@@ -28,7 +28,7 @@ export default function RequestCard({ report, openItems, onNotify, allItems = []
         defaultChecked={(report.matched || []).includes(item.id)}
       />
       <span>
-        {CATEGORY_ICON[item.cat]} <b>{item.name}</b> – {item.desc}
+        <CategoryIcon cat={item.cat} size={16} /> <b>{item.name}</b> – {item.desc}
         <br />
         <small>{item.cat} · {item.color || '—'} · found at {item.loc} · {formatDate(item.date)}</small>
         {item.id === bestId && <> <StatusPill status="approved">Best match</StatusPill></>}
@@ -44,7 +44,7 @@ export default function RequestCard({ report, openItems, onNotify, allItems = []
   );
 
   return (
-    <div className="card" style={{ marginBottom: 12 }}>
+    <div className="card">
       <h3>{report.name} <small className="sub">from {report.ownerName}</small></h3>
       <div className="row" style={{ marginTop: 2 }}>
         <StatusPill status={isUnsure(report) ? 'pending' : 'available'}>{buildingLabel(report.building)}</StatusPill>
@@ -52,7 +52,7 @@ export default function RequestCard({ report, openItems, onNotify, allItems = []
       </div>
       {rejectedNames.length > 0 && (
         <div className="note">
-          ↩ Back on the list: the student&apos;s claim for <b>{rejectedNames.join(', ')}</b> was rejected, so keep looking.
+          Back on the list: the student&apos;s claim for <b>{rejectedNames.join(', ')}</b> was rejected, so keep looking.
         </div>
       )}
       {report.photo && <img className="proof-photo" src={report.photo} alt={`Student's photo of ${report.name}`} />}

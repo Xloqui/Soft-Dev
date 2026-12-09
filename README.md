@@ -20,7 +20,7 @@ Each building has its own admin account. Admins post the items found in their bu
 - An admin can only match a report with found items from their own building.
 
 ## Tech Stack
-- **Frontend:** React (Vite), React Router, plain CSS (`src/index.css`, notebook theme)
+- **Frontend:** React (Vite), React Router, Motion (animations), plain CSS (`src/index.css`). Design notes: [docs/UI_DESIGN.md](docs/UI_DESIGN.md)
 - **Backend:** Supabase (login with school email verification, PostgreSQL database, private photo storage), through `src/data/store.js`
 - **Hosting (Phase 3):** Vercel or GitHub Pages
 
@@ -63,7 +63,7 @@ Everyone shares the same online database, so the data you add is seen by the who
 src/
 ├── pages/        # One file per screen: auth/, student/, admin/
 ├── layouts/      # Page shells: header + menu (StudentLayout, AdminLayout)
-├── components/   # Reusable UI pieces (cards, dialogs, navbar, status pills)
+├── components/   # Reusable UI pieces (app frame and menu, cards, dialogs, icons, status pills)
 ├── data/         # store.js = all data + actions; useStore() hook
 ├── lib/          # Small helpers (dates, matching rules, buildings, photos, toast)
 ├── App.jsx       # All routes
@@ -104,7 +104,8 @@ legacy/           # Old plain-JS version, for reference only
 
 ## Conventions
 - Component files use PascalCase (`ItemCard.jsx`); other files and folders use camelCase/lowercase.
-- Style with the existing classes in `src/index.css` (`card`, `btn`, `pill`, `note`, `empty`...). No Tailwind.
+- Style with the existing classes in `src/index.css` (`card`, `btn`, `pill`, `note`, `empty`...) and its colour variables (`--maroon`, `--gold`...). No Tailwind.
+- Icons: `<Icon name="lock" />` from `src/components/Icon.jsx`, not emoji.
 - Read and change data only through `useStore()`:
   ```jsx
   const { state, session, act } = useStore();   // act.addLostReport({...})

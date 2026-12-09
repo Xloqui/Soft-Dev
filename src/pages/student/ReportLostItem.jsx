@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
@@ -114,17 +115,20 @@ export default function ReportLostItem() {
       </form>
 
       <h4>My reports</h4>
-      {myReports.length
-        ? myReports.map(r => (
-          <LostReportCard
-            key={r.id}
-            report={r}
-            stage={reportStage(r, state.claims, state.items)}
-            onRemove={setRemoving}
-            onEdit={setEditing}
-          />
-        ))
-        : <div className="empty">You have not reported anything yet.</div>}
+      <div className="stack">
+        <AnimatePresence initial={false} mode="popLayout">
+          {myReports.map(r => (
+            <LostReportCard
+              key={r.id}
+              report={r}
+              stage={reportStage(r, state.claims, state.items)}
+              onRemove={setRemoving}
+              onEdit={setEditing}
+            />
+          ))}
+        </AnimatePresence>
+      </div>
+      {!myReports.length && <div className="empty">You have not reported anything yet. Your reports will show up here.</div>}
 
       <EditLostReportDialog report={editing} onSave={saveEdit} onClose={() => setEditing(null)} />
       <ConfirmDialog

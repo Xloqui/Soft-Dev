@@ -10,7 +10,6 @@ export default function Account() {
   return (
     <>
       <h2>Account</h2>
-      <span className="brush" />
 
       <div className="card profile-card">
         <Avatar name={session.name} />
