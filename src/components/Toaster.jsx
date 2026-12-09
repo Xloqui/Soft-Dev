@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { onToast } from '../lib/toast.js';
 
@@ -8,10 +9,26 @@ export default function Toaster() {
   useEffect(() => onToast(text => {
     const id = Date.now() + Math.random();
     setMessages(list => [...list, { id, text }]);
-    setTimeout(() => setMessages(list => list.filter(m => m.id !== id)), 2200);
+    setTimeout(() => setMessages(list => list.filter(m => m.id !== id)), 3200);
   }), []);
 
-  return messages.map(m => (
-    <div key={m.id} className="toast" role="status">{m.text}</div>
-  ));
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      <AnimatePresence initial={false}>
+        {messages.map(m => (
+          <motion.div
+            key={m.id}
+            layout
+            className="toast"
+            initial={{ opacity: 0, y: 24, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.15 } }}
+            transition={{ type: 'spring', stiffness: 460, damping: 28 }}
+          >
+            {m.text}
+          </motion.div>
+        ))}
+      </AnimatePresence>
+    </div>
+  );
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import Brand from '../../components/Brand.jsx';
+import { motion } from 'motion/react';
+import AuthLayout from '../../components/AuthLayout.jsx';
 import PasswordInput from '../../components/PasswordInput.jsx';
-import { WILD } from '../../data/constants.js';
 import { useStore } from '../../data/storeContext.js';
 import { homeFor } from '../../lib/routes.js';
 import { toast } from '../../lib/toast.js';
@@ -37,59 +37,60 @@ export default function Login() {
     toast(result.ok ? `Verification email sent again to ${unverified}` : result.error);
   }
 
+  function pickRole(next) {
+    setRole(next);
+    setUnverified('');
+  }
+
   return (
-    <div className="login">
-      <div className="hero">
-        <img src={WILD} alt="Wildcats mascot" />
-        <p>Lost something on campus? Report it and the Wildcats staff will help you find it.</p>
+    <AuthLayout>
+      <h2>Log in</h2>
+
+      <div className="switch" role="group" aria-label="Account type">
+        {[['student', 'Student'], ['admin', 'Building staff']].map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={role === value} onClick={() => pickRole(value)}>
+            {role === value && (
+              <motion.span
+                layoutId="role-highlight"
+                className="switch-highlight"
+                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              />
+            )}
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
-      <div>
-        <Brand />
+      {/* key={role} resets the form when switching tabs */}
+      <form key={role} onSubmit={handleSubmit}>
+        <label htmlFor="login-id">{isStudent ? 'School email' : 'Staff username'}</label>
+        <input
+          id="login-id"
+          name="id"
+          type={isStudent ? 'email' : 'text'}
+          required
+          autoComplete="username"
+          placeholder={isStudent ? 'name@cit.edu' : 'e.g. gle'}
+        />
 
-        <nav>
-          <button type="button" className={isStudent ? 'on' : ''} onClick={() => { setRole('student'); setUnverified(''); }}>
-            Student
-          </button>
-          <button type="button" className={!isStudent ? 'on' : ''} onClick={() => { setRole('admin'); setUnverified(''); }}>
-            Admin / Staff
-          </button>
-        </nav>
+        <label htmlFor="login-pw">Password</label>
+        <PasswordInput id="login-pw" name="pw" required autoComplete="current-password" />
 
-        {/* key={role} resets the form when switching tabs */}
-        <form key={role} onSubmit={handleSubmit}>
-          
-          <label htmlFor="login-id">{isStudent ? 'School email' : 'Staff username'}</label>
-          <input
-            id="login-id"
-            name="id"
-            type={isStudent ? 'email' : 'text'}
-            required
-            autoComplete="username"
-            placeholder={isStudent ? 'name@cit.edu' : 'e.g. gle'}
-          />
+        <button className="btn g wide" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+      </form>
 
-          <label htmlFor="login-pw">Password</label>
-          <PasswordInput id="login-pw" name="pw" required autoComplete="current-password" />
-
-          <div className="row">
-            <button className="btn g" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-          </div>
-        </form>
-
-        {isStudent && unverified && (
-          <p className="sub">
-            Didn&apos;t get the email?{' '}
-            <button type="button" className="btn l small" onClick={resend}>Send it again</button>
-          </p>
-        )}
-
+      {isStudent && unverified && (
         <p className="sub">
-          {isStudent
-            ? <>No account yet? <Link to="/register">Create one</Link></>
-            : <>For lost and found office staff only. Ask your office for the building account.</>}
+          Didn&apos;t get the email?{' '}
+          <button type="button" className="btn l small" onClick={resend}>Send it again</button>
         </p>
-      </div>
-    </div>
+      )}
+
+      <p className="sub">
+        {isStudent
+          ? <>No account yet? <Link to="/register">Create one</Link></>
+          : <>For lost and found office staff only. Ask your office for the building account.</>}
+      </p>
+    </AuthLayout>
   );
 }

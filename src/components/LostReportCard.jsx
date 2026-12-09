@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import { buildingLabel } from '../lib/buildings.js';
 import { formatDate } from '../lib/helpers.js';
 import StatusPill from './StatusPill.jsx';
@@ -8,7 +9,14 @@ import StatusPill from './StatusPill.jsx';
 // `onEdit` is optional: the Edit button only shows while the report is still waiting for staff.
 export default function LostReportCard({ report, stage, onRemove, onEdit, children }) {
   return (
-    <div className="card" style={{ marginBottom: 10 }}>
+    <motion.div
+      layout="position"
+      className="card report-card"
+      initial={{ opacity: 0, y: -8 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -24, transition: { duration: 0.18 } }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+    >
       <div className="report-head">
         {report.photo && <img className="thumb" src={report.photo} alt={report.name} />}
         <h3>{report.name}</h3>
@@ -33,6 +41,6 @@ export default function LostReportCard({ report, stage, onRemove, onEdit, childr
           </button>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

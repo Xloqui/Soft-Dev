@@ -41,7 +41,6 @@ export default function StudentRequests() {
   return (
     <>
       <h2>Student requests</h2>
-      <span className="brush" />
       <p className="sub">
         Requests for the {buildingLabel(session.building)} and requests where the student isn&apos;t sure
         of the building. You can match them with your building&apos;s found items.

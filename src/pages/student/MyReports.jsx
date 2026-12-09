@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react';
 import { useEffect, useState } from 'react';
 import ClaimDialog from '../../components/ClaimDialog.jsx';
 import ClaimQuestions from '../../components/ClaimQuestions.jsx';
@@ -5,7 +6,8 @@ import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import EditLostReportDialog from '../../components/EditLostReportDialog.jsx';
 import LostReportCard from '../../components/LostReportCard.jsx';
 import StatusPill from '../../components/StatusPill.jsx';
-import { CATEGORY_ICON, ITEM_STATUS } from '../../data/constants.js';
+import { ITEM_STATUS } from '../../data/constants.js';
+import { CategoryIcon } from '../../components/Icon.jsx';
 import { useStore } from '../../data/storeContext.js';
 import { capitalize, formatDate } from '../../lib/helpers.js';
 import { buildingLabel, pickupOffice } from '../../lib/buildings.js';
@@ -134,68 +136,71 @@ export default function MyReports() {
           </select>
         </div>
       )}
-      {reports.length
-        ? reports.map((report, index) => {
-          if (stageFilter && stages[index].label !== stageFilter) return null;
-          const matches = (report.matched || []).map(findItem).filter(Boolean);
+      <div className="stack">
+        <AnimatePresence initial={false} mode="popLayout">
+          {reports.map((report, index) => {
+            if (stageFilter && stages[index].label !== stageFilter) return null;
+            const matches = (report.matched || []).map(findItem).filter(Boolean);
 
-          return (
-            <LostReportCard
-              key={report.id}
-              report={report}
-              stage={stages[index]}
-              onRemove={setRemoving}
-              onEdit={setEditing}
-            >
-              {matches.length ? (
-                <>
-                  <p><b>Staff found possible match(es):</b></p>
-                  {report.staffMsg && <div className="note">{report.staffMsg}</div>}
-                  {matches.map(item => {
-                    const mine = myClaimFor(item.id);
-                    const mineStatus = mine && claimStatus(mine, state.claims, item);
+            return (
+              <LostReportCard
+                key={report.id}
+                report={report}
+                stage={stages[index]}
+                onRemove={setRemoving}
+                onEdit={setEditing}
+              >
+                {matches.length ? (
+                  <>
+                    <p><b>Staff found possible match(es):</b></p>
+                    {report.staffMsg && <div className="note">{report.staffMsg}</div>}
+                    {matches.map(item => {
+                      const mine = myClaimFor(item.id);
+                      const mineStatus = mine && claimStatus(mine, state.claims, item);
 
-                    let action;
-                    if (mineStatus === 'pending') {
-                      action = (
-                        <>
-                          <StatusPill status="pending">Your claim is under review</StatusPill>
-                          <button type="button" className="btn l" onClick={() => setCancelling(mine)}>Cancel claim</button>
-                        </>
-                      );
-                    } else if (mineStatus === 'rejected') {
-                      action = <StatusPill status="rejected">Your claim was rejected</StatusPill>;
-                    } else if (item.status === 'available') {
-                      action = <button type="button" className="btn g" onClick={() => setClaiming(item)}>Claim</button>;
-                    } else {
-                      action = <StatusPill status={item.status}>{ITEM_STATUS[item.status]}</StatusPill>;
-                    }
+                      let action;
+                      if (mineStatus === 'pending') {
+                        action = (
+                          <>
+                            <StatusPill status="pending">Your claim is under review</StatusPill>
+                            <button type="button" className="btn l" onClick={() => setCancelling(mine)}>Cancel claim</button>
+                          </>
+                        );
+                      } else if (mineStatus === 'rejected') {
+                        action = <StatusPill status="rejected">Your claim was rejected</StatusPill>;
+                      } else if (item.status === 'available') {
+                        action = <button type="button" className="btn g" onClick={() => setClaiming(item)}>Claim</button>;
+                      } else {
+                        action = <StatusPill status={item.status}>{ITEM_STATUS[item.status]}</StatusPill>;
+                      }
 
-                    return (
-                      <div key={item.id}>
-                        <div className="row">
-                          <span>{CATEGORY_ICON[item.cat]} {item.name} – {item.loc} ({buildingLabel(item.building)})</span>
-                          {action}
+                      return (
+                        <div key={item.id}>
+                          <div className="row">
+                            <span className="match-name"><CategoryIcon cat={item.cat} size={18} /> {item.name} – {item.loc} ({buildingLabel(item.building)})</span>
+                            {action}
+                          </div>
+                          {mineStatus === 'pending' && <ClaimQuestions claim={mine} onAnswer={answerQuestion} />}
                         </div>
-                        {mineStatus === 'pending' && <ClaimQuestions claim={mine} onAnswer={answerQuestion} />}
+                      );
+                    })}
+                  </>
+                ) : (
+                  <>
+                    {((report.rejectedItems || []).length > 0 || report.reopened) && (
+                      <div className="note">
+                        The item staff matched earlier turned out not to be yours. Your report is back on the waiting list.
                       </div>
-                    );
-                  })}
-                </>
-              ) : (
-                <>
-                  {((report.rejectedItems || []).length > 0 || report.reopened) && (
-                    <div className="note">
-                      The item staff matched earlier turned out not to be yours. Your report is back on the waiting list.
-                    </div>
-                  )}
-                  <p>Staff are still checking the found items for your request.</p>
-                </>
-              )}
-            </LostReportCard>
-          );
-        })
-        : <div className="empty">No reports yet. Use “Report lost item” to start one.</div>}
+                    )}
+                    <p>Staff are still checking the found items for your request.</p>
+                  </>
+                )}
+              </LostReportCard>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+      {!reports.length && <div className="empty">No reports yet. Use “Report lost item” to start one.</div>}
 
       <h4>My claims</h4>
       {claims.length ? (

@@ -44,7 +44,6 @@ export default function Profile() {
   return (
     <>
       <h2>My profile</h2>
-      <span className="brush" />
 
       <div className="card profile-card">
         <Avatar name={session.name} photo={session.photo} />

@@ -44,9 +44,8 @@ export default function Claims() {
   return (
     <>
       <h2>Claims to review</h2>
-      <span className="brush" />
       <p className="sub">
-        Compare the student&apos;s proof with the 🔒 hidden details. Matching words are highlighted.
+        Compare the student&apos;s proof with the hidden details. Matching words are highlighted.
       </p>
 
       {pending.length ? pending.map(claim => (

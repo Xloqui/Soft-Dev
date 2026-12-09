@@ -59,7 +59,7 @@ export default function AddFoundItemDialog({ open, item, onSubmit, onClose }) {
           defaultValue={item?.desc}
         />
 
-        <label htmlFor="found-hidden">🔒 Hidden details (staff only)</label>
+        <label htmlFor="found-hidden">Hidden details (staff only)</label>
         <textarea
           id="found-hidden"
           name="hidden"

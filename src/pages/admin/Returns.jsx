@@ -1,3 +1,4 @@
+import { AnimatePresence } from 'motion/react';
 import { useState } from 'react';
 import ItemCard from '../../components/ItemCard.jsx';
 import RecordReturnDialog from '../../components/RecordReturnDialog.jsx';
@@ -35,9 +36,11 @@ export default function Returns() {
       <h4>{title}</h4>
       {items.length ? (
         <div className="grid">
-          {items.map(item => (
-            <ItemCard key={item.id} item={item}>{renderAction?.(item)}</ItemCard>
-          ))}
+          <AnimatePresence initial={false} mode="popLayout">
+            {items.map(item => (
+              <ItemCard key={item.id} item={item}>{renderAction?.(item)}</ItemCard>
+            ))}
+          </AnimatePresence>
         </div>
       ) : (
         <div className="empty">None.</div>
@@ -47,6 +50,8 @@ export default function Returns() {
 
   return (
     <>
+      <h2>Returns &amp; unclaimed</h2>
+      <p className="sub">Hand approved items to their owners, and re-list unclaimed ones if someone asks.</p>
       {section('Approved – ready for handover', withStatus('approved'), item => {
         const owner = ownerOf(item);
         return (
