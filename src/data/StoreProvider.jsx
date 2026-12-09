@@ -7,14 +7,21 @@ import { StoreContext } from './storeContext.js';
 const EMPTY = { items: [], lost: [], claims: [], notes: [], accounts: [] };
 const REFRESH_EVERY = 20 * 1000;
 
-// Did the student just arrive from the "verify your email" link? (Checked before Supabase clears the URL.)
-let welcomePending = typeof window !== 'undefined' && /type=signup/.test(window.location.hash);
+// Which email link brought the user here? (Checked before Supabase clears the URL.)
+const arrivalHash = typeof window !== 'undefined' ? window.location.hash : '';
+// "Verify your email" link from sign-up
+let welcomePending = /type=signup/.test(arrivalHash);
+// "Reset your password" link: it logs the user in so they can choose a new password
+const arrivedToReset = /type=recovery/.test(arrivalHash);
+// An expired or already-used link comes back with an error code instead
+const linkError = new URLSearchParams(arrivalHash.slice(1)).get('error_code') || '';
 
 // Holds the logged-in user and the data they can see, and gives every page access through useStore().
 export default function StoreProvider({ children }) {
   const [ready, setReady] = useState(!isConfigured);
   const [session, setSession] = useState(null);
   const [data, setData] = useState(EMPTY);
+  const [resetting, setResetting] = useState(arrivedToReset);
   const latest = useRef({ session: null, state: EMPTY });
   const loadedUser = useRef(null);
 
@@ -68,7 +75,11 @@ export default function StoreProvider({ children }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
       // Run outside Supabase's callback (calling Supabase inside it can lock up).
       setTimeout(() => {
-        if (event === 'SIGNED_OUT') applyUser(null);
+        if (event === 'PASSWORD_RECOVERY') setResetting(true);
+        if (event === 'SIGNED_OUT') {
+          setResetting(false);
+          applyUser(null);
+        }
         else if (s && loadedUser.current !== s.user.id) applyUser(s.user);
       }, 0);
     });
@@ -119,8 +130,16 @@ export default function StoreProvider({ children }) {
   }, [refresh, applyUser]);
 
   const value = useMemo(
-    () => ({ state: { ...data, session }, session, act, ready, configured: isConfigured }),
-    [data, session, act, ready],
+    () => ({
+      state: { ...data, session },
+      session,
+      act,
+      ready,
+      configured: isConfigured,
+      // Password reset: `active` while the user came from a reset link and hasn't saved a new password yet
+      reset: { active: resetting, linkError, done: () => setResetting(false) },
+    }),
+    [data, session, act, ready, resetting],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

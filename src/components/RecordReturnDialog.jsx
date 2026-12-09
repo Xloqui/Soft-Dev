@@ -17,7 +17,7 @@ export default function RecordReturnDialog({ item, owner, onSave, onClose }) {
           <h3>Record return: {item.name}</h3>
 
           <div className="card profile-card" style={{ margin: '8px 0' }}>
-            <Avatar name={owner?.name || '?'} photo={owner?.photo} size={52} />
+            <Avatar name={owner?.name || '?'} photo={owner?.photo} size={52} zoom />
             <div>
               <p style={{ margin: 0 }}>Hand over to</p>
               <h3 style={{ margin: 0 }}>{owner?.name || 'Unknown student'}</h3>

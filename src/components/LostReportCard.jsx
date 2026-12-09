@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { buildingLabel } from '../lib/buildings.js';
 import { formatDate } from '../lib/helpers.js';
 import StatusPill from './StatusPill.jsx';
+import ZoomPhoto from './ZoomPhoto.jsx';
 
 // One of the student's own lost item reports.
 // `stage` is { status, label, locked } from lib/reportStage.js.
@@ -18,7 +19,7 @@ export default function LostReportCard({ report, stage, onRemove, onEdit, childr
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="report-head">
-        {report.photo && <img className="thumb" src={report.photo} alt={report.name} />}
+        <ZoomPhoto className="thumb" src={report.photo} alt={report.name} />
         <h3>{report.name}</h3>
       </div>
       <p>

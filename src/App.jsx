@@ -11,8 +11,11 @@ import Claims from './pages/admin/Claims.jsx';
 import FoundItems from './pages/admin/FoundItems.jsx';
 import Returns from './pages/admin/Returns.jsx';
 import StudentRequests from './pages/admin/StudentRequests.jsx';
+import ForgotPassword from './pages/auth/ForgotPassword.jsx';
 import Login from './pages/auth/Login.jsx';
 import Register from './pages/auth/Register.jsx';
+import ResetPassword from './pages/auth/ResetPassword.jsx';
+import StaffLogin from './pages/auth/StaffLogin.jsx';
 import NotFound from './pages/NotFound.jsx';
 import MyReports from './pages/student/MyReports.jsx';
 import Profile from './pages/student/Profile.jsx';
@@ -50,7 +53,15 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to={home} replace />} />
         <Route path="/login" element={session ? <Navigate to={home} replace /> : <Login />} />
+        <Route path="/staff-login" element={session ? <Navigate to={home} replace /> : <StaffLogin />} />
         <Route path="/register" element={session ? <Navigate to={home} replace /> : <Register />} />
+        <Route path="/forgot-password" element={session ? <Navigate to={home} replace /> : <ForgotPassword />} />
+        <Route
+          path="/staff-login/forgot-password"
+          element={session ? <Navigate to={home} replace /> : <ForgotPassword role="admin" />}
+        />
+        {/* Opened from the reset email. Works while logged in, because the link itself logs you in. */}
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         <Route
           path="/student"

@@ -10,8 +10,12 @@ const STEPS = [
   { title: 'Pick it up', text: 'Bring your school ID to that building’s office.', drop: 132 },
 ];
 
-// Two-panel page for Login and Register: the tags on the left, the form on the right.
-export default function AuthLayout({ children }) {
+const STUDENT_TEXT = 'Report it here. Staff at the GLE, NGE and ACAD buildings and the main office check '
+  + 'what’s been turned in and message you when something matches.';
+
+// Two-panel page for the log in, register and password pages: the tags on the left, the form on the right.
+// `heading` and `text` change the words under the tags (the staff log in page uses its own).
+export default function AuthLayout({ heading = 'Lost something on campus?', text = STUDENT_TEXT, children }) {
   return (
     <div className="auth">
       <section className="auth-hero" aria-labelledby="auth-hero-title">
@@ -45,11 +49,8 @@ export default function AuthLayout({ children }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.75, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h1 id="auth-hero-title">Lost something on campus?</h1>
-          <p>
-            Report it here. Staff at the GLE, NGE and ACAD buildings and the main office check what&apos;s
-            been turned in and message you when something matches.
-          </p>
+          <h1 id="auth-hero-title">{heading}</h1>
+          <p>{text}</p>
         </motion.div>
       </section>
 
