@@ -67,11 +67,7 @@ export default function AppShell({ links }) {
         </div>
 
         <nav className="side-nav" aria-label="Main menu">{menu('side')}</nav>
-        
-    <div className="side-mascot">
-      <WildcatRoar />
-        </div>
-       
+
         <div className="side-me">
           <Avatar name={session.name} photo={session.photo} size={40} />
           <div className="side-me-text">
@@ -109,6 +105,11 @@ export default function AppShell({ links }) {
       </main>
 
       <nav className="bottom-nav" aria-label="Main menu">{menu('bottom')}</nav>
+
+      {/* Roaring wildcat watermark, outside the sidebar so phones show it too */}
+      <div className="side-mascot" aria-hidden="true">
+        <WildcatRoar />
+      </div>
     </div>
   );
 }

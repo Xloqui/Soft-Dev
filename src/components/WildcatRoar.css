@@ -223,3 +223,78 @@
     gap: 0;
   }
 }
+
+/* Faded mascot background on phones too */
+@media (max-width: 900px) {
+  .auth .auth-hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 75vh;
+  }
+
+  .auth .auth-mascot {
+    position: absolute;
+    top: 58%;
+    left: 50%;
+    width: min(130%, 75vh);
+    margin: 0;
+    transform: translate(-50%, -50%);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* keep text and steps above the mascot */
+  .auth .tags { z-index: 1; }
+  .auth .auth-copy {
+    position: relative;
+    z-index: 1;
+    text-shadow: 0 2px 16px #2b080c;
+  }
+}
+@media (max-width: 900px) {
+  .side-mascot {
+    display: block;
+    left: 50%;
+    width: min(95vw, 70vh);
+    opacity: 0.12;
+    z-index: 0;
+  }
+}
+/* Dashboard wildcat on phones */
+@media (max-width: 900px) {
+  .side-mascot {
+    left: 50%;
+    width: min(95vw, 70vh);
+    opacity: 0.12;
+  }
+}
+/* Phone login layout: steps, wildcat, then text */
+@media (max-width: 900px) {
+  .auth .auth-hero {
+    justify-content: flex-start;
+    min-height: 680px;
+    padding: 24px 20px 28px;
+  }
+
+  .auth .tags {
+    position: relative;
+    top: 0;
+    left: 0;
+    right: 0;
+    margin: 0;
+  }
+
+  .auth .auth-mascot {
+    position: absolute;
+    top: 120px;
+    left: 50%;
+    width: min(90%, 380px);
+    margin: 0;
+    transform: translateX(-50%);
+    opacity: 0.5;
+  }
+
+  .auth .auth-copy {
+    margin-top: auto; /* pushes the text to the bottom */
+  }
+}
