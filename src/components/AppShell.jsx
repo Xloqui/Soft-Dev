@@ -6,6 +6,7 @@ import { buildingLabel } from '../lib/buildings.js';
 import { toast } from '../lib/toast.js';
 import Avatar from './Avatar.jsx';
 import Icon from './Icon.jsx';
+import WildcatRoar from './WildcatRoar.jsx';
 
 // The frame around every logged-in page.
 // Computer: maroon menu on the left. Phone: title bar on top and the menu at the bottom.
@@ -66,7 +67,11 @@ export default function AppShell({ links }) {
         </div>
 
         <nav className="side-nav" aria-label="Main menu">{menu('side')}</nav>
-
+        
+    <div className="side-mascot">
+      <WildcatRoar />
+        </div>
+       
         <div className="side-me">
           <Avatar name={session.name} photo={session.photo} size={40} />
           <div className="side-me-text">

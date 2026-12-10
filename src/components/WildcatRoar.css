@@ -1,0 +1,127 @@
+.roar { display: block; width: 100%; height: auto; overflow: visible; }
+.roar-head { transform-origin: 640px 620px; animation: roar-head 4s ease-in-out infinite; }
+.roar-jaw { animation: roar-jaw 4s ease-in-out infinite; }
+
+@keyframes roar-head {
+  0%, 45%, 90%, 100% { transform: none; }
+  54% { transform: scale(0.97); }
+  60% { transform: scale(1.06) rotate(-1.2deg); }
+  64% { transform: scale(1.05) rotate(1.2deg); }
+  68% { transform: scale(1.06) rotate(-1deg); }
+  72% { transform: scale(1.05) rotate(1deg); }
+}
+
+@keyframes roar-jaw {
+  0%, 45%, 90%, 100% { transform: translateY(0); }
+  54% { transform: translateY(-12px); }
+  60%, 68% { transform: translateY(55px); }
+  64%, 72% { transform: translateY(43px); }
+  78% { transform: translateY(50px); }
+}
+
+/* Phones */
+.auth-mascot { width: 160px; margin: 0 auto 12px; }
+
+@media (min-width: 901px) {
+  /* Wildcat background */
+  .auth .auth-mascot {
+    position: absolute;
+    top: 52%;
+    left: 50%;
+    width: min(82%, 70vh);
+    margin: 0;
+    transform: translate(-50%, -50%);
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .auth .auth-copy { z-index: 1; text-shadow: 0 2px 16px #2b080c; }
+
+  /* Steps as a timeline */
+  .auth .tag-rail, .auth .tag-string, .auth .tag::before { display: none; }
+
+  .auth .tags {
+    top: 32px;
+    left: 24px;
+    right: 24px;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .auth .tag-hang { position: relative; transform: none !important; }
+  .auth .tag-swing { animation: none; }
+
+  /* Line joining the circles */
+  .auth .tag-hang:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    left: calc(50% + 28px);
+    width: calc(100% - 56px);
+    height: 1px;
+    background: linear-gradient(90deg, #f2b705, rgba(242, 183, 5, 0.25));
+  }
+
+  .auth .tag {
+    width: 100%;
+    padding: 0 8px;
+    background: none;
+    clip-path: none;
+    color: #fff;
+    text-align: center;
+  }
+
+  .auth .tag-step {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 auto;
+    border: 1.5px solid #f2b705;
+    border-radius: 50%;
+    background: rgba(242, 183, 5, 0.12);
+    color: #f2b705;
+    font-size: 17px;
+  }
+
+  .auth .tag b { margin: 12px 0 4px; font-size: 15px; }
+  .auth .tag p { color: #dcc0c4; font-size: 12.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roar-head, .roar-jaw { animation: none; }
+}
+
+/* Bigger logo on the login pages */
+@media (min-width: 901px) {
+  .auth .auth-mascot { width: min(96%, 82vh); }
+
+  /* Steps light up one after another */
+  .auth .tag-step { animation: step-glow 8s ease-in-out infinite; }
+  .auth .tag b { animation: title-glow 8s ease-in-out infinite; }
+  .auth .tag-hang:nth-child(2) :is(.tag-step, b) { animation-delay: 2s; }
+  .auth .tag-hang:nth-child(3) :is(.tag-step, b) { animation-delay: 4s; }
+  .auth .tag-hang:nth-child(4) :is(.tag-step, b) { animation-delay: 6s; }
+}
+
+@keyframes step-glow {
+  0%, 30%, 100% { transform: scale(1); background-color: rgba(242, 183, 5, 0.12); color: #f2b705; box-shadow: none; }
+  8%, 22% { transform: scale(1.15); background-color: #f2b705; color: #4a0f15; box-shadow: 0 0 24px #f2b705; }
+}
+
+@keyframes title-glow {
+  0%, 30%, 100% { color: #fff; text-shadow: none; }
+  8%, 22% { color: #ffd34d; text-shadow: 0 0 14px rgba(242, 183, 5, 0.7); }
+}
+
+/* Wildcat on the dark side of the dashboards */
+.side-mascot {
+  position: fixed;
+  top: 50%;
+  left: calc(264px + (100vw - 264px) / 2);
+  width: min(680px, 90vh);
+  transform: translate(-50%, -50%);
+  opacity: 0.14;
+  pointer-events: none;
+}

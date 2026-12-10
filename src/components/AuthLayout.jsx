@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import Brand from './Brand.jsx';
+import WildcatRoar from './WildcatRoar.jsx';
 
 // The four steps of getting something back, shown as lost-and-found tags on the login
 // and register pages. They describe the process only: students never see found items.
@@ -42,6 +43,10 @@ export default function AuthLayout({ heading = 'Lost something on campus?', text
             </motion.li>
           ))}
         </ol>
+
+        <div className="auth-mascot">
+          <WildcatRoar />
+        </div>
 
         <motion.div
           className="auth-copy"
