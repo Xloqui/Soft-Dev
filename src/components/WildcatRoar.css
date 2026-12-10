@@ -125,3 +125,70 @@
   opacity: 0.14;
   pointer-events: none;
 }
+
+/* ===== Timeline on every screen size ===== */
+.auth .tag-rail,
+.auth .tag-string,
+.auth .tag::before { display: none; }
+
+.auth .tags {
+  position: relative;
+  top: auto; left: auto; right: auto;
+  margin: 0;
+  padding: 20px 8px 0;
+  list-style: none;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.auth .tag-hang { position: relative; margin-top: 0; transform: none !important; }
+.auth .tag-swing { animation: none; }
+
+.auth .tag {
+  width: 100%;
+  padding: 0 4px;
+  background: none;
+  clip-path: none;
+  color: #fff;
+  text-align: center;
+}
+
+.auth .tag-step {
+  display: grid;
+  place-items: center;
+  width: 32px; height: 32px;
+  margin: 0 auto;
+  border: 1.5px solid #f2b705;
+  border-radius: 50%;
+  background: rgba(242, 183, 5, 0.12);
+  color: #f2b705;
+  font-size: 14px;
+  animation: step-glow 8s ease-in-out infinite;
+}
+
+.auth .tag b { display: block; margin: 8px 0 0; font-size: 12px; animation: title-glow 8s ease-in-out infinite; }
+.auth .tag p { display: none; }   /* too cramped on phones */
+
+.auth .tag-hang:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  left: calc(50% + 22px);
+  width: calc(100% - 44px);
+  height: 1px;
+  background: linear-gradient(90deg, #f2b705, rgba(242, 183, 5, 0.25));
+}
+
+.auth .tag-hang:nth-child(2) :is(.tag-step, b) { animation-delay: 2s; }
+.auth .tag-hang:nth-child(3) :is(.tag-step, b) { animation-delay: 4s; }
+.auth .tag-hang:nth-child(4) :is(.tag-step, b) { animation-delay: 6s; }
+
+/* Desktop gets the bigger version with descriptions */
+@media (min-width: 901px) {
+  .auth .tag p { display: block; }
+  .auth .tag-step { width: 40px; height: 40px; font-size: 17px; }
+  .auth .tag b { font-size: 15px; }
+  .auth .tag-hang:not(:last-child)::after { top: 20px; left: calc(50% + 28px); width: calc(100% - 56px); }
+}
