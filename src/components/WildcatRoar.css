@@ -140,6 +140,7 @@
   transform: translate(-50%, -50%);
   opacity: 0.14;
   pointer-events: none;
+  z-index: -1;
 }
 
 /* ===== Timeline on every screen size ===== */
@@ -257,7 +258,6 @@
     left: 50%;
     width: min(95vw, 70vh);
     opacity: 0.12;
-    z-index: 0;
   }
 }
 /* Dashboard wildcat on phones */
